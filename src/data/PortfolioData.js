@@ -107,7 +107,7 @@ export const projects = [
     title: "MOMENTS",
     favourite: true,
     description:
-      "Welcome Employee 42067. You play an engineer trying to survive the recession. Created in the height of the tech layoffs and updated with every wave.",
+      <>Welcome Employee 42067. You play an engineer trying to survive the recession. Explore the universe at <a className="special-links" href="https://moments.codes/">moments.codes</a> and <a className="special-links" href="https://theleek.press/">theleek.press</a>.</>,
     languages: "ChatGPT, Twine, HTML/CSS",
     image: "moments.png",
     date: "2023-04",
