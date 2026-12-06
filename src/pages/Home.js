@@ -181,6 +181,7 @@ const Home = ({ isFoldersOff, setIsFoldersOff }) => {
               src={`/${item.src}`}
               x={item.x}
               y={item.y}
+              offsetX={item.offsetX}
               content={WindowData[item.window]}
             />
           );
@@ -199,6 +200,7 @@ const Home = ({ isFoldersOff, setIsFoldersOff }) => {
             src={item.src ? `/${item.src}` : ""}
             x={position.x}
             y={position.y}
+            offsetX={isGridLayout ? 0 : item.offsetX}
             iconText={item.iconText}
             bounds={item.bounds}
           />

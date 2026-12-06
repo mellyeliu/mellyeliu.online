@@ -7,7 +7,7 @@ const MIN_CONTAINER_WIDTH = 900;
 // as percentages of the desktop container. `left` is converted to pixels
 // against the container width (never less than 900px) so items keep their
 // layout on narrow screens, where the desktop scrolls horizontally.
-const useDraggable = ({ initialX = 0, initialY = 0, onDragStart, onDragEnd }) => {
+const useDraggable = ({ initialX = 0, initialY = 0, offsetX = 0, onDragStart, onDragEnd }) => {
   const [position, setPosition] = useState({ x: initialX, y: initialY });
   const [isDragging, setIsDragging] = useState(false);
   const [containerWidth, setContainerWidth] = useState(MIN_CONTAINER_WIDTH);
@@ -74,7 +74,7 @@ const useDraggable = ({ initialX = 0, initialY = 0, onDragStart, onDragEnd }) =>
     isReady,
     handleDragStart,
     pixelPosition: {
-      left: `${(position.x * containerWidth) / 100}px`,
+      left: `${(position.x * containerWidth) / 100 + offsetX}px`,
       top: `${position.y}%`,
     },
   };

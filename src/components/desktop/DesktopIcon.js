@@ -62,6 +62,7 @@ const DesktopIcon = ({
   url = "",
   x,
   y,
+  offsetX = 0,
   onHoverChange,
   hoverString = "",
   iconText,
@@ -88,6 +89,7 @@ const DesktopIcon = ({
   const { isDragging, isReady, handleDragStart, pixelPosition } = useDraggable({
     initialX: x,
     initialY: y,
+    offsetX,
     onDragStart: bringToFront,
     onDragEnd: () => onHoverChange(false, ""),
   });
@@ -204,6 +206,7 @@ DesktopIcon.propTypes = {
   url: PropTypes.string,
   x: PropTypes.number.isRequired,
   y: PropTypes.number.isRequired,
+  offsetX: PropTypes.number,
   onHoverChange: PropTypes.func.isRequired,
   hoverString: PropTypes.string,
   iconText: PropTypes.string.isRequired,

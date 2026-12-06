@@ -21,6 +21,17 @@ export const projects = [
     url: "https://github.com/mellyeliu/new-personal-website/",
   },
   {
+    title: "APOCRYPHA",
+    favourite: true,
+    description: "Experimental god engine, worldbuilding game, and procedural holy text generator. Work in progress!",
+    languages: "React, TypeScript, Tracery",
+    image: "apocrypha.png",
+    date: "2026-12",
+    endDate: "present",
+    type: ["code", "games"],
+    url: "https://apocrypha.faith/",
+  },
+  {
     title: "BOY♡GAME (2.0)",
     favourite: true,
     description:

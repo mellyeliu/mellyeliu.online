@@ -58,7 +58,7 @@ const useImageSize = (src, isMobile) => {
 };
 
 // A draggable "window" on the desktop: an image with optional content on top.
-const Popup = ({ src, x, y, onHoverChange, hoverString = "", content = null }) => {
+const Popup = ({ src, x, y, offsetX = 0, onHoverChange, hoverString = "", content = null }) => {
   const isMobile = useIsMobile();
   const { getNextZIndex } = useUIActions();
   const [zIndex, setZIndex] = useState(1);
@@ -67,6 +67,7 @@ const Popup = ({ src, x, y, onHoverChange, hoverString = "", content = null }) =
   const { isReady, handleDragStart, pixelPosition } = useDraggable({
     initialX: x,
     initialY: y,
+    offsetX,
     onDragStart: () => setZIndex(getNextZIndex()),
     onDragEnd: () => onHoverChange(false, ""),
   });
@@ -97,6 +98,7 @@ Popup.propTypes = {
   src: PropTypes.string.isRequired,
   x: PropTypes.number.isRequired,
   y: PropTypes.number.isRequired,
+  offsetX: PropTypes.number,
   onHoverChange: PropTypes.func.isRequired,
   hoverString: PropTypes.string,
   content: PropTypes.node,

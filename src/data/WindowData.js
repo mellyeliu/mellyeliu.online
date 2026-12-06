@@ -53,17 +53,14 @@ const bioContent = (
     Melly (思源) is a software engineer and net artist. Interests include:
     messaging systems, creation myths, fandom as worldbuilding, recursive
     autofiction, video game as art form, personality tests, relational
-    psychology, bed rotting [...] They maintain an
-    enduring belief in the internet as identity play and softness as defiance.
+    psychology, bed rotting, internet as identity play, softness always [...]
     <br />
     <br />
     In the day they work on web infrastructure including JS frameworks, build
     systems, and <CustomLink text="StyleX" href="https://stylexjs.com/" />, and
     at night they work on web games. Before that they worked on{" "}
-    <CustomLink text="Messenger" href="https://messenger.com" />, the website
-    that first taught them how to talk to people. They still beta test it every
-    day with their friends. The rest of their life is just content for their
-    work
+    <CustomLink text="Messenger" href="https://messenger.com" />. The rest of
+    their life is just content for their work
     {" ("}
     <CustomLink text="code" href="https://github.com/mellyeliu" />,{" "}
     <CustomLink text="text" href="https://reading.supply/@mellyeliu" />,{" "}
@@ -83,7 +80,7 @@ const emojisContent = <>🎀💿🧸💫</>;
 const WindowData = {
   socials: <ContentBlock content={socialsContent} padding="175px 20px" />,
   bio: (
-    <ContentBlock content={bioContent} padding="195px 25px" />
+    <ContentBlock content={bioContent} padding="190px 25px 195px" />
   ),
   site: (
     <ContentBlock

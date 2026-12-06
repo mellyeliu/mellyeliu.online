@@ -584,7 +584,7 @@ const Portfolio = () => {
                 </React.Fragment>
               ))}
             </p>
-            <p {...stylex.props(styles.madeWith)}>Made with {project.languages}, &lt;3</p>
+            <p {...stylex.props(styles.madeWith)}>Technologies: {project.languages}</p>
           </div>
         </div>
       </>
