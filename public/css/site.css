@@ -512,6 +512,16 @@ a.collab:hover {
   text-decoration: underline;
 }
 
+#portfolio a.special-links,
+#portfolio [role="dialog"] a {
+  transition: letter-spacing 0.2s ease;
+}
+
+#portfolio a.special-links:hover,
+#portfolio [role="dialog"] a:hover {
+  letter-spacing: 1px;
+}
+
 /* react-web-tabs */
 
 .rwt__tablist {

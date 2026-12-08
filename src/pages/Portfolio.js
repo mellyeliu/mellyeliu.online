@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Tabs, Tab, TabPanel, TabList } from "react-web-tabs";
 import { useLocation, useHistory } from "react-router-dom";
 import * as stylex from "@stylexjs/stylex";
 import BrowserIcons from "../components/portfolio/BrowserIcons";
 import ProjectDetail from "../components/portfolio/ProjectDetail";
+import Closet from "../components/portfolio/Closet";
+import Writeup, { splitWriteupImages } from "../components/portfolio/Writeup";
 import { projects, formatProjectDate, getProjectImageUrl } from "../data/PortfolioData";
 import { Screen, useDesktopScreen } from "../routes";
 import useIsMobile from "../hooks/useIsMobile";
@@ -23,8 +25,8 @@ const TABS = [
     urlName: "All",
     label: " All ⋆𐙚₊˚⊹♡ ",
     // Shown instead while the star filters All down to favourites.
-    selectedUrlName: "Selected",
-    selectedLabel: " Selected ⋆𐙚₊˚⊹♡ ",
+    selectedUrlName: "Highlights",
+    selectedLabel: " Highlights ⋆♡₊˚⊹ ",
   },
   { id: "two", category: "code", path: "/portfolio/code", urlName: "Code", label: " Code ‧<₊˚🔗✩ />₊" },
   { id: "three", category: "design", path: "/portfolio/design", urlName: "Design", label: " Design ‧⊹˚🕊️☽₊⟡⋆" },
@@ -36,6 +38,7 @@ const ALL_TAB = TABS[0];
 // Names accepted in the fake URL bar, mapped to their tab.
 const URL_BAR_ROUTES = {
   all: ALL_TAB,
+  highlights: ALL_TAB,
   selected: ALL_TAB,
   code: TABS[1],
   design: TABS[2],
@@ -49,23 +52,43 @@ const URL_BAR_REDIRECTS = {
   friends: "https://moments.codes/friends",
 };
 
+const CLOSET_PATH = "/portfolio/closet";
+const CLOSET_TAB_ID = "closet";
+const HOME_PREFIX = "C://Users/mellyeliu/";
+const CLOSET_URL = `${HOME_PREFIX}Closet`;
+
+const URL_BAR_SUGGESTIONS = [
+  { name: "all", label: "All", prefix: URL_PREFIX },
+  { name: "highlights", label: "Highlights", prefix: URL_PREFIX },
+  { name: "code", label: "Code", prefix: URL_PREFIX },
+  { name: "design", label: "Design", prefix: URL_PREFIX },
+  { name: "games", label: "Games", prefix: URL_PREFIX },
+  { name: "convos", label: "Conversation", prefix: URL_PREFIX },
+  { name: "closet", label: "Closet", prefix: HOME_PREFIX },
+];
+
 const slugify = (title) =>
   title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 
-const PLACEHOLDER_DESCRIPTION =
-  "Project details coming soon. This is placeholder copy describing the goals, approach, and outcomes. Here we would talk about the initial spark for the work, what the constraints were, and how the design or code evolved over time. \n\nHere we would talk about the initial spark for the work, what the constraints were, and how the design or code evolved over time. Here we would talk about the initial spark for the work, what the constraints were, and how the design or code evolved over time.\n\n Here we would talk about the initial spark for the work, what the constraints were, and how the design or code evolved over time. We'll also add notes about launch learnings and follow-ups so readers can see how the project grew. \n\nMore images and notes will be added later. For now, enjoy these placeholder visuals.";
+const WRITEUPS = Object.fromEntries(
+  Object.entries(
+    import.meta.glob("../content/projects/*.md", { query: "?raw", import: "default", eager: true })
+  ).map(([path, text]) => [path.split("/").pop().replace(/\.md$/, ""), text])
+);
 
-const PROJECTS = projects.map((project) => ({
-  ...project,
-  slug: project.slug || slugify(project.title),
-  longDescription: project.longDescription || PLACEHOLDER_DESCRIPTION,
-}));
+const PROJECTS = projects.map((project) => {
+  const slug = project.slug || slugify(project.title);
+  return { ...project, slug, writeup: WRITEUPS[slug] || null };
+});
+
+const isClosetPath = (pathname) => pathname === CLOSET_PATH || pathname === `${CLOSET_PATH}/`;
 
 const getTabFromPath = (pathname, projectSlug) => {
   if (projectSlug) return `project-${projectSlug}`;
+  if (isClosetPath(pathname)) return CLOSET_TAB_ID;
   const tab = TABS.find((t) => t.path === pathname || `${t.path}/` === pathname);
   return (tab || ALL_TAB).id;
 };
@@ -99,16 +122,6 @@ const loadImage = (url) =>
 const styles = stylex.create({
   hvrGrow: {
     display: "block",
-    transform: {
-      default: "translateZ(0)",
-      ":hover": "scale(1.035)",
-      ":focus": "scale(1.035)",
-      ":active": "scale(1.035)",
-    },
-    boxShadow: "0 0 1px rgba(0, 0, 0, 0)",
-    backfaceVisibility: "hidden",
-    transitionDuration: "0.3s",
-    transitionProperty: "transform",
   },
   urlBarContainer: {
     width: "100%",
@@ -128,6 +141,10 @@ const styles = stylex.create({
     backgroundColor: colors.bgWhite,
     zIndex: 100,
     left: 0,
+  },
+  urlBarJoined: {
+    borderBottomWidth: 0,
+    height: 52,
   },
   backHoverCircle: (left) => ({
     position: "absolute",
@@ -160,10 +177,11 @@ const styles = stylex.create({
   },
   refreshContainer: {
     height: 30,
-    top: 19,
+    top: 18,
     position: "absolute",
     width: 20,
     display: "inline-block",
+    marginLeft: -3,
     marginRight: 10,
   },
   refreshIcon: {
@@ -242,24 +260,6 @@ const styles = stylex.create({
     fontFamily: fonts.serif,
     fontStyle: "italic",
   },
-  layoutToggle: {
-    position: "absolute",
-    top: "50%",
-    transform: "translateY(-50%)",
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: colors.black,
-    backgroundImage: "none",
-    backgroundColor: colors.bgWhite,
-    paddingTop: 4,
-    paddingRight: 8,
-    paddingBottom: 4,
-    paddingLeft: 8,
-    cursor: "pointer",
-    borderRadius: radii.lg,
-    fontSize: fontSizes.sm,
-    right: 12,
-  },
   projectImage: {
     display: "block",
     width: "100%",
@@ -267,6 +267,190 @@ const styles = stylex.create({
     objectFit: "contain",
     objectPosition: "left center",
     transform: "scale(0.9)",
+    backfaceVisibility: "hidden",
+    transitionDuration: "0.3s",
+    transitionProperty: "transform",
+  },
+  metaZoom: {
+    transformOrigin: "left top",
+    transitionDuration: "0.3s",
+    transitionProperty: "transform",
+    transform: {
+      default: "translateZ(0)",
+      [stylex.when.ancestor(":hover")]: "scale(1.015)",
+    },
+  },
+  imageTiltLeft: {
+    transform: {
+      default: "scale(0.9)",
+      [stylex.when.ancestor(":hover")]: "scale(0.918) rotate(-1.5deg)",
+      [stylex.when.ancestor(":focus-visible")]: "scale(0.918) rotate(-1.5deg)",
+    },
+  },
+  imageTiltRight: {
+    transform: {
+      default: "scale(0.9)",
+      [stylex.when.ancestor(":hover")]: "scale(0.918) rotate(1.5deg)",
+      [stylex.when.ancestor(":focus-visible")]: "scale(0.918) rotate(1.5deg)",
+    },
+  },
+  pageGlyph: {
+    display: "inline-flex",
+    verticalAlign: "-1px",
+    marginLeft: -3,
+    marginRight: 1,
+    padding: 0,
+    borderWidth: 0,
+    cursor: "pointer",
+    position: "relative",
+    zIndex: 2,
+  },
+  roundFace: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 20,
+    height: 20,
+    borderRadius: radii.full,
+    color: colors.black,
+    backgroundColor: {
+      default: "transparent",
+      [stylex.when.ancestor(":hover")]: "#eee",
+      [stylex.when.ancestor(":focus-visible")]: "#eee",
+    },
+  },
+  glyphFace: {
+    width: 16,
+    height: 16,
+    backgroundColor: "transparent",
+  },
+  writeupBar: {
+    position: "relative",
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    height: 32,
+    paddingLeft: 16,
+    paddingRight: 40,
+    borderBottomWidth: 0.5,
+    borderBottomStyle: "solid",
+    borderBottomColor: colors.black,
+    color: colors.black,
+    fontFamily: fonts.serif,
+    fontWeight: 500,
+    fontSize: 13,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+    lineHeight: "32px",
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    touchAction: "none",
+  },
+  writeupBarClose: {
+    position: "absolute",
+    top: "50%",
+    right: 8,
+    transform: "translateY(-50%)",
+    display: "flex",
+    padding: 0,
+    borderWidth: 0,
+    cursor: "pointer",
+  },
+  writeupBarCloseFace: {
+    width: 24,
+    height: 24,
+    fontFamily: "sans-serif",
+    fontStyle: "normal",
+    fontSize: 17,
+    lineHeight: "24px",
+  },
+  writeupScrim: {
+    position: "fixed",
+    inset: 0,
+    zIndex: 400,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 124,
+    paddingBottom: 72,
+    paddingLeft: 20,
+    paddingRight: 20,
+    backgroundImage: "none",
+    backgroundColor: "transparent",
+  },
+  writeupBox: {
+    position: "relative",
+    width: "min(440px, calc(100vw - 40px))",
+    maxHeight: "calc(100% - 70px)",
+    overflowY: "auto",
+    paddingTop: 0,
+    paddingRight: 0,
+    paddingBottom: 0,
+    paddingLeft: 0,
+    display: "flex",
+    flexDirection: "column",
+    backgroundImage: "none",
+    backgroundColor: colors.bgWhite,
+    borderWidth: 0.5,
+    borderStyle: "solid",
+    borderColor: colors.black,
+    boxShadow: "8px 8px 18px rgba(0, 0, 0, 0.18)",
+    cursor: "grab",
+  },
+  writeupBoxWide: {
+    width: "min(860px, calc(100vw - 40px))",
+    overflowY: "hidden",
+    paddingTop: 0,
+    paddingRight: 0,
+    paddingBottom: 0,
+    paddingLeft: 0,
+  },
+  writeupColumns: {
+    display: "grid",
+    gridTemplateColumns: { default: "minmax(0, 50%) 1fr", "@media (max-width: 600px)": "1fr" },
+    gridTemplateRows: { default: "minmax(0, 1fr)", "@media (max-width: 600px)": "auto minmax(0, 1fr)" },
+    flexGrow: 1,
+    minHeight: 0,
+  },
+  writeupImages: {
+    display: "flex",
+    flexDirection: { default: "column", "@media (max-width: 600px)": "row" },
+    gap: 0,
+    minHeight: 0,
+    overflowY: { default: "auto", "@media (max-width: 600px)": "hidden" },
+    overflowX: { default: "hidden", "@media (max-width: 600px)": "auto" },
+    borderRightWidth: { default: 0.5, "@media (max-width: 600px)": 0 },
+    borderBottomWidth: { default: 0, "@media (max-width: 600px)": 0.5 },
+    borderRightStyle: "solid",
+    borderBottomStyle: "solid",
+    borderRightColor: colors.black,
+    borderBottomColor: colors.black,
+    scrollbarWidth: "thin",
+  },
+  writeupImage: {
+    display: "block",
+    width: { default: "100%", "@media (max-width: 600px)": "auto" },
+    height: { default: "auto", "@media (max-width: 600px)": 160 },
+    flexShrink: 0,
+    pointerEvents: "none",
+  },
+  writeupText: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 10,
+    minHeight: 0,
+    overflowY: "auto",
+    paddingTop: { default: 22, "@media (max-width: 600px)": 18 },
+    paddingRight: 30,
+    paddingBottom: 28,
+    paddingLeft: { default: 26, "@media (max-width: 600px)": 30 },
+    scrollbarWidth: "thin",
+  },
+  writeupBoxDragging: {
+    cursor: "grabbing",
+    userSelect: "none",
   },
   madeWith: {
     paddingTop: 8,
@@ -303,6 +487,63 @@ const styles = stylex.create({
     flex: 1,
     textAlign: "center",
   },
+  urlInputOpen: {
+    position: "relative",
+    top: 2,
+  },
+  urlInputContainerOpen: {
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    borderBottomColor: "transparent",
+    backgroundImage: "none",
+    backgroundColor: colors.bgWhite,
+    boxShadow: "0 2px 14px rgba(0, 0, 0, 0.14)",
+    zIndex: 300,
+  },
+  suggestions: {
+    position: "absolute",
+    top: "100%",
+    left: -0.5,
+    right: -0.5,
+    margin: 0,
+    paddingTop: 1,
+    paddingRight: 0,
+    paddingBottom: 0,
+    paddingLeft: 0,
+    overflow: "hidden",
+    listStyle: "none",
+    backgroundImage: "none",
+    backgroundColor: colors.bgWhite,
+    borderWidth: 0.5,
+    borderTopWidth: 0,
+    borderStyle: "solid",
+    borderColor: colors.black,
+    borderBottomLeftRadius: radii.xl,
+    borderBottomRightRadius: radii.xl,
+    boxShadow: "0 10px 14px rgba(0, 0, 0, 0.14)",
+    clipPath: "inset(0 -20px -20px -20px)",
+    zIndex: 300,
+    letterSpacing: "normal",
+  },
+  suggestionPrefix: {
+    opacity: 0.45,
+  },
+  suggestion: {
+    display: "flex",
+    justifyContent: "space-between",
+    gap: 16,
+    paddingTop: 4,
+    paddingRight: 20,
+    paddingBottom: 4,
+    paddingLeft: 20,
+    margin: 0,
+    cursor: "pointer",
+    lineHeight: "22px",
+  },
+  suggestionActive: {
+    backgroundImage: "none",
+    backgroundColor: "#eee",
+  },
   closeButton: {
     borderWidth: 0,
     borderStyle: "none",
@@ -338,12 +579,69 @@ const Portfolio = () => {
     onPointerEnter: (event) => event.pointerType === "mouse" && setBackHover(id),
     onPointerLeave: () => setBackHover(0),
   });
-  const [useMobileDetail, setUseMobileDetail] = useState(true);
+  const [openWriteup, setOpenWriteup] = useState(null);
+  const [writeupNumber, setWriteupNumber] = useState(null);
+  const [writeupOffset, setWriteupOffset] = useState({ x: 0, y: 0 });
+  const [isDraggingWriteup, setIsDraggingWriteup] = useState(false);
+  const writeupDrag = useRef(null);
+
+  const writeupDragHandlers = {
+    onPointerDown: (event) => {
+      if (event.button !== 0 || event.target.closest("a, button")) return;
+      if (event.pointerType === "touch" && !event.target.closest("[data-drag-handle]")) return;
+      event.preventDefault();
+      const box = event.currentTarget;
+      box.setPointerCapture(event.pointerId);
+      writeupDrag.current = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        start: writeupOffset,
+        top: box.getBoundingClientRect().top,
+        scale: box.getBoundingClientRect().width / box.offsetWidth || 1,
+      };
+      setIsDraggingWriteup(true);
+    },
+    onPointerMove: (event) => {
+      const drag = writeupDrag.current;
+      if (!drag || drag.id !== event.pointerId) return;
+      const minY = drag.start.y - drag.top / drag.scale;
+      setWriteupOffset({
+        x: drag.start.x + (event.clientX - drag.x) / drag.scale,
+        y: Math.max(minY, drag.start.y + (event.clientY - drag.y) / drag.scale),
+      });
+    },
+    onPointerUp: () => {
+      writeupDrag.current = null;
+      setIsDraggingWriteup(false);
+    },
+    onPointerCancel: () => {
+      writeupDrag.current = null;
+      setIsDraggingWriteup(false);
+    },
+  };
+  const writeupProject = openWriteup ? PROJECTS.find((p) => p.slug === openWriteup) : null;
+  const writeupParts = useMemo(
+    () => (writeupProject ? splitWriteupImages(writeupProject.writeup) : null),
+    [writeupProject]
+  );
+
+  useEffect(() => {
+    if (!openWriteup) return undefined;
+    const onKey = (event) => event.key === "Escape" && setOpenWriteup(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openWriteup]);
   const [readyImageLoadKey, setReadyImageLoadKey] = useState("");
   const [readyProjectImages, setReadyProjectImages] = useState(() => new Set());
 
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestQuery, setSuggestQuery] = useState("");
+  const [suggestIndex, setSuggestIndex] = useState(-1);
+
   const projectSlug = pathname.match(PROJECT_PATH)?.[1] ?? null;
-  const activeProject = projectSlug ? PROJECTS.find((p) => p.slug === projectSlug) : null;
+  const isCloset = isClosetPath(pathname);
+  const activeProject = projectSlug ? PROJECTS.find((p) => p.slug === projectSlug && p.writeup) : null;
   const projectTabId = activeProject ? `project-${activeProject.slug}` : null;
   const activeTab = getTabFromPath(pathname, projectSlug);
   const activeTabConfig = TABS.find((t) => t.id === activeTab) || ALL_TAB;
@@ -354,12 +652,12 @@ const Portfolio = () => {
   const priorityImageCount = isMobile ? 1 : 3;
   const priorityImageUrls = useMemo(
     () =>
-      (activeProject ? [activeProject] : getVisibleProjects(activeCategory, favouritesOnly))
+      (isCloset ? [] : activeProject ? [activeProject] : getVisibleProjects(activeCategory, favouritesOnly))
         .slice(0, priorityImageCount)
         .map((project) => project.image)
         .filter(Boolean)
         .map(getProjectImageUrl),
-    [activeProject, activeCategory, favouritesOnly, priorityImageCount]
+    [isCloset, activeProject, activeCategory, favouritesOnly, priorityImageCount]
   );
   const imageLoadKey = `${activeTab}:${priorityImageCount}:${priorityImageUrls.join("|")}`;
   const isContentReady = readyImageLoadKey === imageLoadKey;
@@ -396,6 +694,10 @@ const Portfolio = () => {
   }, []);
 
   const handleTabChange = (tabId) => {
+    if (tabId === CLOSET_TAB_ID) {
+      history.push(CLOSET_PATH);
+      return;
+    }
     history.push(
       tabId === projectTabId
         ? `/portfolio/projects/${activeProject.slug}`
@@ -403,25 +705,70 @@ const Portfolio = () => {
     );
   };
 
-  const handleUrlBarSubmit = (event) => {
-    if (event.key !== "Enter") return;
-    const lastSegment = event.target.value.trim().split("/").pop().trim().toLowerCase();
-    const redirect = URL_BAR_REDIRECTS[lastSegment];
+  const goToUrlName = (name, input) => {
+    const redirect = URL_BAR_REDIRECTS[name];
     if (redirect) {
       window.open(redirect, "_blank", "noopener,noreferrer");
+      return true;
+    }
+    if (name === CLOSET_TAB_ID) {
+      history.push(CLOSET_PATH);
+      return true;
+    }
+    const tab = URL_BAR_ROUTES[name];
+    if (!tab) return false;
+    history.push(tab.path);
+    if (tab === ALL_TAB) {
+      setFavouriteOverrides((prev) => ({ ...prev, [ALL_TAB.id]: name === "highlights" || name === "selected" }));
+    }
+    if (input) input.value = `${URL_PREFIX}${name.charAt(0).toUpperCase() + name.slice(1)}`;
+    return true;
+  };
+
+  const visibleSuggestions = URL_BAR_SUGGESTIONS.filter(
+    ({ name, label }) => name.startsWith(suggestQuery) || label.toLowerCase().startsWith(suggestQuery)
+  );
+
+  const closeSuggestions = () => {
+    setSuggestOpen(false);
+    setSuggestIndex(-1);
+  };
+
+  const pickSuggestion = (name, input) => {
+    closeSuggestions();
+    input?.blur();
+    goToUrlName(name, input);
+  };
+
+  const handleUrlBarKeyDown = (event) => {
+    const input = event.target;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setSuggestOpen(true);
+      const count = visibleSuggestions.length;
+      if (!count) return;
+      setSuggestIndex((i) =>
+        event.key === "ArrowDown" ? (i + 1) % count : (i <= 0 ? count : i) - 1
+      );
       return;
     }
-    const tab = URL_BAR_ROUTES[lastSegment];
-    if (tab) {
-      history.push(tab.path);
-      if (tab === ALL_TAB) {
-        setFavouriteOverrides((prev) => ({ ...prev, [ALL_TAB.id]: lastSegment === "selected" }));
-      }
-      event.target.value = `${URL_PREFIX}${lastSegment.charAt(0).toUpperCase() + lastSegment.slice(1)}`;
+    if (event.key === "Escape") {
+      closeSuggestions();
+      input.blur();
+      return;
+    }
+    if (event.key !== "Enter") return;
+    const highlighted = suggestOpen && visibleSuggestions[suggestIndex];
+    const name = highlighted
+      ? highlighted.name
+      : input.value.trim().split("/").pop().trim().toLowerCase();
+    if (goToUrlName(name, input)) {
+      closeSuggestions();
+      input.blur();
     }
   };
 
-  const renderUrlBar = (urlName, content, { grid = true, showLayoutToggle = false } = {}) => {
+  const renderUrlBar = (urlName, content, { grid = true, urlPath, toolbar = false } = {}) => {
     const fadedContent = (
       <div
         aria-busy={!isContentReady}
@@ -433,9 +780,9 @@ const Portfolio = () => {
 
     return (
       <>
-        <div {...stylex.props(styles.urlBarContainer)}>
+        <div {...stylex.props(styles.urlBarContainer, toolbar && styles.urlBarJoined)}>
           {backHover === 1 && <div {...stylex.props(styles.backHoverCircle(12))} />}
-          {backHover === 3 && <div {...stylex.props(styles.backHoverCircle(102))} />}
+          {backHover === 3 && <div {...stylex.props(styles.backHoverCircle(100))} />}
           <div {...stylex.props(styles.navPadding)}>
             <svg
               width="25"
@@ -468,27 +815,80 @@ const Portfolio = () => {
             <span {...stylex.props(styles.spacerLarge)}> &nbsp; &nbsp; &nbsp;</span>
             <div {...stylex.props(styles.refreshContainer)}>
               <svg
-                width="17"
-                height="17"
+                width="23"
+                height="23"
                 viewBox="0 0 24 24"
                 xmlns="http://www.w3.org/2000/svg"
+                role="button"
+                aria-label="Home"
+                onClick={() => setDesktopScreen(Screen.HOME)}
                 {...stylex.props(styles.refreshIcon)}
                 {...hoverCircle(3)}
               >
-                <path d="M7 9h-7v-7h1v5.2c1.853-4.237 6.083-7.2 11-7.2 6.623 0 12 5.377 12 12s-5.377 12-12 12c-6.286 0-11.45-4.844-11.959-11h1.004c.506 5.603 5.221 10 10.955 10 6.071 0 11-4.929 11-11s-4.929-11-11-11c-4.66 0-8.647 2.904-10.249 7h5.249v1z" />
+                <path
+                  d="M4.5 10.6 12 4.4l7.5 6.2V20h-5v-4.6q0-1.9-2.5-1.9t-2.5 1.9V20h-5z"
+                  fill="none"
+                  stroke="black"
+                  strokeWidth="1"
+                  strokeLinejoin="round"
+                />
               </svg>
             </div>
           </div>
-          <div {...stylex.props(styles.urlInputContainer)}>
+          <div
+            {...stylex.props(
+              styles.urlInputContainer,
+              suggestOpen && visibleSuggestions.length > 0 && styles.urlInputContainerOpen
+            )}
+          >
             {" "}
             <input
               key={urlName}
               type="text"
-              onKeyDown={handleUrlBarSubmit}
-              {...stylex.props(styles.urlInput)}
-              defaultValue={`${URL_PREFIX}${urlName}`}
+              role="combobox"
+              aria-expanded={suggestOpen}
+              aria-controls="url-suggestions"
+              aria-autocomplete="list"
+              autoComplete="off"
+              spellCheck={false}
+              onKeyDown={handleUrlBarKeyDown}
+              onFocus={() => {
+                setSuggestQuery("");
+                setSuggestIndex(-1);
+                setSuggestOpen(true);
+              }}
+              onChange={(event) => {
+                setSuggestQuery(event.target.value.split("/").pop().trim().toLowerCase());
+                setSuggestIndex(-1);
+                setSuggestOpen(true);
+              }}
+              onBlur={closeSuggestions}
+              {...stylex.props(styles.urlInput, suggestOpen && styles.urlInputOpen)}
+              defaultValue={urlPath ?? `${URL_PREFIX}${urlName}`}
             />
-            {grid && (
+            {suggestOpen && visibleSuggestions.length > 0 && (
+              <ul id="url-suggestions" role="listbox" {...stylex.props(styles.suggestions)}>
+                {visibleSuggestions.map(({ name, label, prefix }, i) => (
+                  <li
+                    key={name}
+                    role="option"
+                    aria-selected={i === suggestIndex}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onMouseEnter={() => setSuggestIndex(i)}
+                    onClick={(event) =>
+                      pickSuggestion(name, event.currentTarget.closest("div")?.querySelector("input"))
+                    }
+                    {...stylex.props(styles.suggestion, i === suggestIndex && styles.suggestionActive)}
+                  >
+                    <span>
+                      <span {...stylex.props(styles.suggestionPrefix)}>{prefix}</span>
+                      {label}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {grid && !suggestOpen && (
               <button
                 type="button"
                 title={favouritesOnly ? "Show all projects" : "Show favourites"}
@@ -500,14 +900,6 @@ const Portfolio = () => {
                 {...stylex.props(styles.iconButton, styles.favouriteButton)}
               >
                 {favouritesOnly ? "✮" : "✩"}
-              </button>
-            )}
-            {showLayoutToggle && (
-              <button
-                onClick={() => setUseMobileDetail((prev) => !prev)}
-                {...stylex.props(styles.layoutToggle)}
-              >
-                {useMobileDetail ? "Desktop layout" : "Alt layout"}
               </button>
             )}
           </div>
@@ -546,15 +938,43 @@ const Portfolio = () => {
           decoding="async"
           onLoad={(event) => whenDecoded(event.currentTarget, () => markImageReady(imageUrl))}
           onError={() => markImageReady(imageUrl)}
-          {...stylex.props(styles.projectImage)}
+          {...stylex.props(styles.projectImage, index % 2 ? styles.imageTiltRight : styles.imageTiltLeft)}
         />
         <div style={{ height: 100, width: "100%" }}>
           <div
-            className="portfolio-item-meta"
+            className={`portfolio-item-meta ${stylex.props(styles.metaZoom).className}`}
             style={{ paddingBottom: 18, paddingLeft: 18, paddingRight: 18 }}
           >
             <h5>
-              &#40;{index + 1}&#41; {project.title};{" "}
+              &#40;{index + 1}&#41;{" "}
+              {project.writeup && (
+                <button
+                  type="button"
+                  title="Read more"
+                  aria-label={`Read about ${project.title}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setWriteupOffset({ x: 0, y: 0 });
+                    setWriteupNumber(index + 1);
+                    setOpenWriteup(project.slug);
+                  }}
+                  {...stylex.props(stylex.defaultMarker(), styles.pageGlyph)}
+                >
+                  <span {...stylex.props(styles.roundFace, styles.glyphFace)}>
+                  <svg width="9" height="10.6" viewBox="0 0 11 13" aria-hidden="true">
+                    <path
+                      d="M0.6 0.6h6.4l3.4 3.4v8.4h-9.8z M7 0.6v3.4h3.4 M2.6 6.6h5.8 M2.6 8.6h5.8 M2.6 10.6h3.8"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="0.67"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  </span>
+                </button>
+              )}
+              {project.title};{" "}
               {formatProjectDate(project)
                 .split(/([A-Za-z]+)/)
                 .map((part, i) =>
@@ -601,7 +1021,7 @@ const Portfolio = () => {
         aria-busy={!isImageReady}
         className="two columns portfolio-item"
       >
-        <div {...stylex.props(styles.hvrGrow)}>
+        <div {...stylex.props(stylex.defaultMarker(), styles.hvrGrow)}>
           {project.url ? (
             <a
               target="_blank"
@@ -639,13 +1059,72 @@ const Portfolio = () => {
 
   return (
     <section id="portfolio">
+      {writeupProject && (
+        <div {...stylex.props(styles.writeupScrim)} onClick={() => setOpenWriteup(null)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`About ${writeupProject.title}`}
+            onClick={(event) => event.stopPropagation()}
+            {...writeupDragHandlers}
+            style={{ transform: `translate(${writeupOffset.x}px, ${writeupOffset.y}px)` }}
+            {...stylex.props(
+              styles.writeupBox,
+              writeupParts.images.length > 0 && styles.writeupBoxWide,
+              isDraggingWriteup && styles.writeupBoxDragging
+            )}
+          >
+            <div data-drag-handle {...stylex.props(styles.writeupBar)}>
+              {writeupNumber && <>&#40;{writeupNumber}&#41;&nbsp;</>}
+              {writeupProject.title}
+              <button
+                type="button"
+                aria-label="Close"
+                autoFocus
+                onClick={() => setOpenWriteup(null)}
+                {...stylex.props(stylex.defaultMarker(), styles.writeupBarClose)}
+              >
+                <span {...stylex.props(styles.roundFace, styles.writeupBarCloseFace)}>
+                  <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true">
+                    <path d="M1 1l9 9M10 1l-9 9" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" />
+                  </svg>
+                </span>
+              </button>
+            </div>
+            {writeupParts.images.length > 0 ? (
+              <div {...stylex.props(styles.writeupColumns)}>
+                <div {...stylex.props(styles.writeupImages)}>
+                  {writeupParts.images.map((image) => (
+                    <img
+                      key={image.src}
+                      src={image.src}
+                      alt={image.alt}
+                      title={image.alt}
+                      draggable="false"
+                      decoding="async"
+                      {...stylex.props(styles.writeupImage)}
+                    />
+                  ))}
+                </div>
+                <div {...stylex.props(styles.writeupText)}>
+                  <Writeup text={writeupParts.body} />
+                </div>
+              </div>
+            ) : (
+              <div {...stylex.props(styles.writeupText)}>
+                <Writeup text={writeupProject.writeup} />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       <div
         className="row fade-in custom-scrollbar visible"
         style={{ height: "100%", backgroundColor: "white", width: "100%", maxWidth: "100%" }}
       >
         <div style={{ marginBottom: -15 }} className="tagline"></div>
         <div className="twelve columns collapsed" style={{ height: "100%" }}>
-          <Tabs defaultTab={activeTab}>
+          <Tabs key={isCloset ? CLOSET_TAB_ID : projectTabId || "tabs"} defaultTab={activeTab}>
             <TabList {...stylex.props(styles.tabList)}>
               <div {...stylex.props(styles.tabSpacer)}></div>
               <Tab
@@ -655,13 +1134,15 @@ const Portfolio = () => {
               >
                 {isFavouritesOnly(ALL_TAB) ? ALL_TAB.selectedLabel : ALL_TAB.label}
               </Tab>
-              {activeProject ? (
+              {activeProject || isCloset ? (
                 <Tab
                   {...stylex.props(styles.projectTab)}
-                  tabFor={projectTabId}
-                  onClick={() => handleTabChange(projectTabId)}
+                  tabFor={isCloset ? CLOSET_TAB_ID : projectTabId}
+                  onClick={() => handleTabChange(isCloset ? CLOSET_TAB_ID : projectTabId)}
                 >
-                  <span {...stylex.props(styles.projectTabTitle)}>{activeProject.title}</span>
+                  <span {...stylex.props(styles.projectTabTitle)}>
+                    {isCloset ? "Closet ‧₊˚꩜⋆" : activeProject.title}
+                  </span>
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -686,14 +1167,20 @@ const Portfolio = () => {
               )}
               <BrowserIcons />
             </TabList>
-            {activeProject ? (
+            {isCloset ? (
+              <>
+                <TabPanel tabId={ALL_TAB.id} />
+                <TabPanel tabId={CLOSET_TAB_ID}>
+                  {renderUrlBar("Closet", <Closet />, { grid: false, urlPath: CLOSET_URL, toolbar: true })}
+                </TabPanel>
+              </>
+            ) : activeProject ? (
               <>
                 <TabPanel tabId={ALL_TAB.id} />
                 <TabPanel tabId={projectTabId}>
                   {activeTab === projectTabId &&
                     renderUrlBar(activeProject.title, <ProjectDetail project={activeProject} />, {
                       grid: false,
-                      showLayoutToggle: true,
                     })}
                 </TabPanel>
               </>

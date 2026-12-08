@@ -23,7 +23,7 @@ export const projects = [
   {
     title: "APOCRYPHA",
     favourite: true,
-    description: "Experimental god engine, worldbuilding game, and procedural holy text generator. Work in progress!",
+    description: "Experimental god engine, worldbuilding game, sapphic bible fic, and procedural holy text generator. Work in progress!",
     languages: "React, TypeScript, Tracery",
     image: "apocrypha.png",
     date: "2026-12",
