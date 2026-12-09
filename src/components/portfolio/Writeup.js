@@ -49,7 +49,6 @@ const styles = stylex.create({
     opacity: 0.7,
   },
   link: {
-    display: "inline",
     color: "inherit",
     textDecoration: "underline",
   },

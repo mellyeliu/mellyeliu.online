@@ -54,6 +54,46 @@ const URL_BAR_REDIRECTS = {
 
 const CLOSET_PATH = "/portfolio/closet";
 const CLOSET_TAB_ID = "closet";
+const displayUrl = (url) => {
+  const short = url
+    .replace(/^https?:\/\/web\.archive\.org\/web\/\d+\//, "")
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/\/$/, "");
+  return short.length > 40 ? short.split(/[/?#]/)[0] : short;
+};
+
+const PULSE_FRAMES = [
+  { transform: "scale(0.9)" },
+  { transform: "scale(0.93)" },
+  { transform: "scale(0.9)" },
+];
+
+const startPulse = (event) => {
+  const img = event.currentTarget.querySelector("img");
+  if (!img?.animate) return;
+  img.pulse?.cancel();
+  img.pulse = img.animate(PULSE_FRAMES, { duration: 1400, iterations: Infinity, easing: "ease-in-out" });
+};
+
+const stopPulse = (event) => {
+  const img = event.currentTarget.querySelector("img");
+  if (!img?.pulse) return;
+  const current = getComputedStyle(img).transform;
+  img.pulse.cancel();
+  img.pulse = img.animate([{ transform: current }, { transform: "scale(0.9)" }], {
+    duration: 450,
+    easing: "ease-out",
+  });
+};
+
+const LINK_LABELS = { "digital-nostalgia": "Read here" };
+
+const LIGHT_CAROUSELS = new Set(["dreamland", "digital-nostalgia", "moments"]);
+const COVER_IMAGES = ["boygame/05-zine.webp"];
+const isCoverImage = (src) => COVER_IMAGES.some((name) => src.endsWith(name));
+const FULL_BLEED = new Set(["moments", "digital-nostalgia"]);
+const FIT_CAROUSELS = new Set(["dreamland", "digital-nostalgia", "moments"]);
 const HOME_PREFIX = "C://Users/mellyeliu/";
 const CLOSET_URL = `${HOME_PREFIX}Closet`;
 
@@ -181,7 +221,7 @@ const styles = stylex.create({
     position: "absolute",
     width: 20,
     display: "inline-block",
-    marginLeft: -3,
+    marginLeft: -4,
     marginRight: 10,
   },
   refreshIcon: {
@@ -271,29 +311,6 @@ const styles = stylex.create({
     transitionDuration: "0.3s",
     transitionProperty: "transform",
   },
-  metaZoom: {
-    transformOrigin: "left top",
-    transitionDuration: "0.3s",
-    transitionProperty: "transform",
-    transform: {
-      default: "translateZ(0)",
-      [stylex.when.ancestor(":hover")]: "scale(1.015)",
-    },
-  },
-  imageTiltLeft: {
-    transform: {
-      default: "scale(0.9)",
-      [stylex.when.ancestor(":hover")]: "scale(0.918) rotate(-1.5deg)",
-      [stylex.when.ancestor(":focus-visible")]: "scale(0.918) rotate(-1.5deg)",
-    },
-  },
-  imageTiltRight: {
-    transform: {
-      default: "scale(0.9)",
-      [stylex.when.ancestor(":hover")]: "scale(0.918) rotate(1.5deg)",
-      [stylex.when.ancestor(":focus-visible")]: "scale(0.918) rotate(1.5deg)",
-    },
-  },
   pageGlyph: {
     display: "inline-flex",
     verticalAlign: "-1px",
@@ -347,6 +364,8 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     touchAction: "none",
+    backgroundImage: "none",
+    backgroundColor: "rgb(228, 228, 228)",
   },
   writeupBarClose: {
     position: "absolute",
@@ -365,6 +384,10 @@ const styles = stylex.create({
     fontStyle: "normal",
     fontSize: 17,
     lineHeight: "24px",
+    backgroundColor: {
+      default: "transparent",
+      [stylex.when.ancestor(":hover")]: "rgb(210, 210, 210)",
+    },
   },
   writeupScrim: {
     position: "fixed",
@@ -379,8 +402,10 @@ const styles = stylex.create({
     paddingRight: 20,
     backgroundImage: "none",
     backgroundColor: "transparent",
+    pointerEvents: "none",
   },
   writeupBox: {
+    pointerEvents: "auto",
     position: "relative",
     width: "min(440px, calc(100vw - 40px))",
     maxHeight: "calc(100% - 70px)",
@@ -396,45 +421,147 @@ const styles = stylex.create({
     borderWidth: 0.5,
     borderStyle: "solid",
     borderColor: colors.black,
-    boxShadow: "8px 8px 18px rgba(0, 0, 0, 0.18)",
     cursor: "grab",
   },
   writeupBoxWide: {
-    width: "min(860px, calc(100vw - 40px))",
+    width: "min(640px, calc(100vw - 40px))",
     overflowY: "hidden",
     paddingTop: 0,
     paddingRight: 0,
     paddingBottom: 0,
     paddingLeft: 0,
   },
-  writeupColumns: {
-    display: "grid",
-    gridTemplateColumns: { default: "minmax(0, 50%) 1fr", "@media (max-width: 600px)": "1fr" },
-    gridTemplateRows: { default: "minmax(0, 1fr)", "@media (max-width: 600px)": "auto minmax(0, 1fr)" },
-    flexGrow: 1,
-    minHeight: 0,
-  },
-  writeupImages: {
-    display: "flex",
-    flexDirection: { default: "column", "@media (max-width: 600px)": "row" },
-    gap: 0,
-    minHeight: 0,
-    overflowY: { default: "auto", "@media (max-width: 600px)": "hidden" },
-    overflowX: { default: "hidden", "@media (max-width: 600px)": "auto" },
-    borderRightWidth: { default: 0.5, "@media (max-width: 600px)": 0 },
-    borderBottomWidth: { default: 0, "@media (max-width: 600px)": 0.5 },
-    borderRightStyle: "solid",
-    borderBottomStyle: "solid",
-    borderRightColor: colors.black,
-    borderBottomColor: colors.black,
-    scrollbarWidth: "thin",
-  },
-  writeupImage: {
-    display: "block",
-    width: { default: "100%", "@media (max-width: 600px)": "auto" },
-    height: { default: "auto", "@media (max-width: 600px)": 160 },
+  carousel: {
+    position: "relative",
     flexShrink: 0,
+    height: { default: "min(400px, 48vh)", "@media (max-width: 600px)": 220 },
+    backgroundImage: "none",
+    backgroundColor: "#0b0b0b",
+    borderBottomWidth: 0.5,
+    borderBottomStyle: "solid",
+    borderBottomColor: colors.black,
+    overflow: "hidden",
+  },
+  carouselLast: {
+    borderBottomWidth: 0,
+  },
+  writeupBarLink: {
+    color: "inherit",
+    textDecoration: "none",
+  },
+  carouselFit: {
+    height: "auto",
+  },
+  carouselImageFit: {
+    height: "auto",
+  },
+  carouselImageCover: {
+    objectFit: "cover",
+    objectPosition: "top",
+  },
+  carouselStack: {
+    display: "grid",
+    alignItems: "center",
+  },
+  carouselStackImage: {
+    gridArea: "1 / 1",
+  },
+  carouselStackHidden: {
+    visibility: "hidden",
+  },
+  carouselImagePadY: {
+    paddingTop: 5,
+    paddingBottom: 5,
+  },
+  carouselImage: {
+    display: "block",
+    width: "100%",
+    height: "100%",
+    objectFit: "contain",
     pointerEvents: "none",
+  },
+  carouselArrow: {
+    position: "absolute",
+    top: "50%",
+    transform: "translateY(-50%)",
+    display: "flex",
+    padding: 0,
+    borderWidth: 0,
+    cursor: "pointer",
+    zIndex: 1,
+  },
+  writeupVisit: {
+    margin: 0,
+    fontFamily: "opensans-light, sans-serif",
+    fontSize: 11,
+    lineHeight: "18px",
+    color: "#000",
+  },
+  carouselLight: {
+    backgroundColor: "#fff",
+  },
+  carouselImageLight: {
+    boxSizing: "border-box",
+    paddingLeft: { default: 36, "@media (max-width: 600px)": 18 },
+    paddingRight: { default: 36, "@media (max-width: 600px)": 18 },
+  },
+  carouselChevronLight: {
+    color: "#000",
+    textShadow: "0 0 4px rgba(255, 255, 255, 0.9)",
+  },
+  carouselDotLight: {
+    borderColor: "#424242",
+  },
+  carouselDotLightActive: {
+    backgroundColor: "#d6d6d6",
+  },
+  carouselChevron: {
+    display: "block",
+    paddingTop: 0,
+    paddingRight: 6,
+    paddingBottom: 4,
+    paddingLeft: 6,
+    color: "#fff",
+    fontFamily: fonts.serif,
+    fontSize: 22,
+    fontWeight: 300,
+    lineHeight: 1,
+    textShadow: "0 0 4px rgba(0, 0, 0, 0.55)",
+  },
+  carouselPrev: {
+    left: 10,
+  },
+  carouselNext: {
+    right: 10,
+  },
+  carouselDots: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 10,
+    display: "flex",
+    justifyContent: "center",
+    gap: 2,
+    zIndex: 1,
+  },
+  carouselDot: {
+    display: "flex",
+    padding: 4,
+    borderWidth: 0,
+    cursor: "pointer",
+  },
+  carouselDotFace: {
+    boxSizing: "border-box",
+    width: 7,
+    height: 7,
+    borderRadius: radii.full,
+    borderWidth: 0.75,
+    borderStyle: "solid",
+    borderColor: "#fff",
+    backgroundColor: "transparent",
+  },
+  carouselDotActive: {
+    backgroundColor: "#d6d6d6",
   },
   writeupText: {
     display: "flex",
@@ -447,6 +574,7 @@ const styles = stylex.create({
     paddingBottom: 28,
     paddingLeft: { default: 26, "@media (max-width: 600px)": 30 },
     scrollbarWidth: "thin",
+    overscrollBehavior: "none",
   },
   writeupBoxDragging: {
     cursor: "grabbing",
@@ -564,6 +692,241 @@ const styles = stylex.create({
   },
 });
 
+const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) => {
+  const [slide, setSlide] = useState(0);
+  const [offset, setOffset] = useState(start);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef(null);
+  const parts = useMemo(() => splitWriteupImages(project.writeup), [project]);
+  const imagesOnly = Boolean(parts.images.length && !parts.body.trim());
+
+  useEffect(() => {
+    if (!isTop) return undefined;
+    const count = parts.images.length;
+    const onKey = (event) => {
+      if (event.key === "Escape") onClose();
+      if (count > 1 && event.key === "ArrowRight") setSlide((i) => (i + 1) % count);
+      if (count > 1 && event.key === "ArrowLeft") setSlide((i) => (i - 1 + count) % count);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isTop, parts, onClose]);
+
+  const dragHandlers = {
+    onPointerDown: (event) => {
+      if (event.button !== 0 || event.target.closest("a, button, [data-writeup-text]")) return;
+      if (event.pointerType === "touch" && !event.target.closest("[data-drag-handle]")) return;
+      event.preventDefault();
+      const box = event.currentTarget;
+      box.setPointerCapture(event.pointerId);
+      drag.current = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        start: offset,
+        top: box.getBoundingClientRect().top,
+        scale: box.getBoundingClientRect().width / box.offsetWidth || 1,
+      };
+      setDragging(true);
+    },
+    onPointerMove: (event) => {
+      const current = drag.current;
+      if (!current || current.id !== event.pointerId) return;
+      const minY = current.start.y - current.top / current.scale;
+      setOffset({
+        x: current.start.x + (event.clientX - current.x) / current.scale,
+        y: Math.max(minY, current.start.y + (event.clientY - current.y) / current.scale),
+      });
+    },
+    onPointerUp: () => {
+      drag.current = null;
+      setDragging(false);
+    },
+    onPointerCancel: () => {
+      drag.current = null;
+      setDragging(false);
+    },
+  };
+
+  return (
+    <div style={{ zIndex: 400 + z }} {...stylex.props(styles.writeupScrim)}>
+      <div
+        role="dialog"
+        aria-label={`About ${project.title}`}
+        onPointerDownCapture={onFocus}
+        {...dragHandlers}
+        style={{ transform: `translate(${offset.x}px, ${offset.y}px)` }}
+        {...stylex.props(
+          styles.writeupBox,
+          parts.images.length > 0 && styles.writeupBoxWide,
+          dragging && styles.writeupBoxDragging
+        )}
+      >
+        <div data-drag-handle {...stylex.props(styles.writeupBar)}>
+          {number && !imagesOnly && <>&#40;{number}&#41;&nbsp;</>}
+          {project.url ? (
+            <a
+              href={project.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              {...stylex.props(styles.writeupBarLink)}
+            >
+              {project.title} ↗
+            </a>
+          ) : (
+            project.title
+          )}
+          <button
+            type="button"
+            aria-label="Close"
+            autoFocus
+            onClick={() => onClose()}
+            {...stylex.props(stylex.defaultMarker(), styles.writeupBarClose)}
+          >
+            <span {...stylex.props(styles.roundFace, styles.writeupBarCloseFace)}>
+              <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true">
+                <path d="M1 1l9 9M10 1l-9 9" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" />
+              </svg>
+            </span>
+          </button>
+        </div>
+        {parts.images.length > 0 ? (
+          <>
+            <div
+              {...stylex.props(
+                styles.carousel,
+                LIGHT_CAROUSELS.has(project.slug) && styles.carouselLight,
+                FIT_CAROUSELS.has(project.slug) && styles.carouselFit,
+                imagesOnly && styles.carouselLast
+              )}
+            >
+              {FIT_CAROUSELS.has(project.slug) ? (
+                <div {...stylex.props(styles.carouselStack)}>
+                  {parts.images.map((image, i) => (
+                    <img
+                      key={image.src}
+                      src={image.src}
+                      alt={image.alt}
+                      aria-hidden={i !== slide}
+                      draggable="false"
+                      decoding="async"
+                      {...stylex.props(
+                        styles.carouselImage,
+                        styles.carouselStackImage,
+                        i !== slide && styles.carouselStackHidden,
+                        LIGHT_CAROUSELS.has(project.slug) && !FULL_BLEED.has(project.slug) && styles.carouselImageLight,
+                        styles.carouselImageFit,
+                        project.slug === "dreamland" && styles.carouselImagePadY
+                      )}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <img
+                  key={parts.images[slide % parts.images.length].src}
+                  src={parts.images[slide % parts.images.length].src}
+                  alt={parts.images[slide % parts.images.length].alt}
+                  draggable="false"
+                  decoding="async"
+                  {...stylex.props(
+                    styles.carouselImage,
+                    LIGHT_CAROUSELS.has(project.slug) && !FULL_BLEED.has(project.slug) && styles.carouselImageLight,
+                    isCoverImage(parts.images[slide % parts.images.length].src) && styles.carouselImageCover
+                  )}
+                />
+              )}
+              {parts.images.length > 1 && (
+                <>
+                  {[
+                    ["Previous image", -1, styles.carouselPrev, "«"],
+                    ["Next image", 1, styles.carouselNext, "»"],
+                  ].map(([label, step, side, glyph]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-label={label}
+                      onClick={() =>
+                        setSlide(
+                          (i) => (i + step + parts.images.length) % parts.images.length
+                        )
+                      }
+                      {...stylex.props(stylex.defaultMarker(), styles.carouselArrow, side)}
+                    >
+                      <span
+                        aria-hidden="true"
+                        {...stylex.props(
+                          styles.carouselChevron,
+                          LIGHT_CAROUSELS.has(project.slug) && styles.carouselChevronLight
+                        )}
+                      >
+                        {glyph}
+                      </span>
+                    </button>
+                  ))}
+                  <div {...stylex.props(styles.carouselDots)}>
+                    {parts.images.map((image, i) => (
+                      <button
+                        key={image.src}
+                        type="button"
+                        aria-label={`Image ${i + 1}`}
+                        aria-current={i === slide}
+                        onClick={() => setSlide(i)}
+                        {...stylex.props(styles.carouselDot)}
+                      >
+                        <span
+                          {...stylex.props(
+                            styles.carouselDotFace,
+                            i === slide && styles.carouselDotActive,
+                            LIGHT_CAROUSELS.has(project.slug) && styles.carouselDotLight,
+                            LIGHT_CAROUSELS.has(project.slug) && i === slide && styles.carouselDotLightActive
+                          )}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+            {!imagesOnly && (
+            <div data-writeup-text {...stylex.props(styles.writeupText)}>
+              <Writeup text={parts.body} />
+              {project.url && (
+                <p {...stylex.props(styles.writeupVisit)}>
+                  <a
+                    className="special-links"
+                    href={project.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {LINK_LABELS[project.slug] || displayUrl(project.url)} ↗
+                  </a>
+                </p>
+              )}
+            </div>
+            )}
+          </>
+        ) : (
+          <div data-writeup-text {...stylex.props(styles.writeupText)}>
+            <Writeup text={project.writeup} />
+            {project.url && (
+              <p {...stylex.props(styles.writeupVisit)}>
+                <a
+                  className="special-links"
+                  href={project.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {LINK_LABELS[project.slug] || displayUrl(project.url)} ↗
+                </a>
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const Portfolio = () => {
   const isMobile = useIsMobile();
   const isTwoColumn = useMediaQuery("(max-width: 1200px)");
@@ -579,59 +942,30 @@ const Portfolio = () => {
     onPointerEnter: (event) => event.pointerType === "mouse" && setBackHover(id),
     onPointerLeave: () => setBackHover(0),
   });
-  const [openWriteup, setOpenWriteup] = useState(null);
-  const [writeupNumber, setWriteupNumber] = useState(null);
-  const [writeupOffset, setWriteupOffset] = useState({ x: 0, y: 0 });
-  const [isDraggingWriteup, setIsDraggingWriteup] = useState(false);
-  const writeupDrag = useRef(null);
+  const [openWindows, setOpenWindows] = useState([]);
+  const topZ = openWindows.reduce((top, win) => Math.max(top, win.z), 0);
 
-  const writeupDragHandlers = {
-    onPointerDown: (event) => {
-      if (event.button !== 0 || event.target.closest("a, button")) return;
-      if (event.pointerType === "touch" && !event.target.closest("[data-drag-handle]")) return;
-      event.preventDefault();
-      const box = event.currentTarget;
-      box.setPointerCapture(event.pointerId);
-      writeupDrag.current = {
-        id: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        start: writeupOffset,
-        top: box.getBoundingClientRect().top,
-        scale: box.getBoundingClientRect().width / box.offsetWidth || 1,
-      };
-      setIsDraggingWriteup(true);
-    },
-    onPointerMove: (event) => {
-      const drag = writeupDrag.current;
-      if (!drag || drag.id !== event.pointerId) return;
-      const minY = drag.start.y - drag.top / drag.scale;
-      setWriteupOffset({
-        x: drag.start.x + (event.clientX - drag.x) / drag.scale,
-        y: Math.max(minY, drag.start.y + (event.clientY - drag.y) / drag.scale),
-      });
-    },
-    onPointerUp: () => {
-      writeupDrag.current = null;
-      setIsDraggingWriteup(false);
-    },
-    onPointerCancel: () => {
-      writeupDrag.current = null;
-      setIsDraggingWriteup(false);
-    },
+  const openWriteupFor = (project, index) => {
+    setOpenWindows((wins) => {
+      const nextZ = wins.reduce((top, win) => Math.max(top, win.z), 0) + 1;
+      if (wins.some((win) => win.slug === project.slug)) {
+        return wins.map((win) => (win.slug === project.slug ? { ...win, z: nextZ } : win));
+      }
+      const step = (wins.length % 6) * 28;
+      return [...wins, { slug: project.slug, number: index + 1, z: nextZ, start: { x: step, y: step } }];
+    });
   };
-  const writeupProject = openWriteup ? PROJECTS.find((p) => p.slug === openWriteup) : null;
-  const writeupParts = useMemo(
-    () => (writeupProject ? splitWriteupImages(writeupProject.writeup) : null),
-    [writeupProject]
-  );
 
-  useEffect(() => {
-    if (!openWriteup) return undefined;
-    const onKey = (event) => event.key === "Escape" && setOpenWriteup(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [openWriteup]);
+  const closeWriteup = (slug) => setOpenWindows((wins) => wins.filter((win) => win.slug !== slug));
+
+  const focusWriteup = (slug) =>
+    setOpenWindows((wins) => {
+      const top = wins.reduce((max, win) => Math.max(max, win.z), 0);
+      const target = wins.find((win) => win.slug === slug);
+      if (!target || target.z === top) return wins;
+      return wins.map((win) => (win.slug === slug ? { ...win, z: top + 1 } : win));
+    });
+
   const [readyImageLoadKey, setReadyImageLoadKey] = useState("");
   const [readyProjectImages, setReadyProjectImages] = useState(() => new Set());
 
@@ -782,7 +1116,7 @@ const Portfolio = () => {
       <>
         <div {...stylex.props(styles.urlBarContainer, toolbar && styles.urlBarJoined)}>
           {backHover === 1 && <div {...stylex.props(styles.backHoverCircle(12))} />}
-          {backHover === 3 && <div {...stylex.props(styles.backHoverCircle(100))} />}
+          {backHover === 3 && <div {...stylex.props(styles.backHoverCircle(99))} />}
           <div {...stylex.props(styles.navPadding)}>
             <svg
               width="25"
@@ -922,6 +1256,18 @@ const Portfolio = () => {
     );
   };
 
+  const openProject = (event, project, index, newTab = false) => {
+    if (event.target.closest("a, button")) return;
+    const picked = window.getSelection();
+    if (picked && !picked.isCollapsed && event.currentTarget.contains(picked.anchorNode)) return;
+    const wantsSite = newTab || event.metaKey || event.ctrlKey || event.shiftKey;
+    if (project.writeup && !wantsSite) {
+      openWriteupFor(project, index);
+    } else if (project.url) {
+      window.open(project.url, "_blank", "noopener,noreferrer");
+    }
+  };
+
   const renderProject = (project, index) => {
     const imageUrl = getProjectImageUrl(project.image);
     const isPriorityImage = index < priorityImageCount;
@@ -938,11 +1284,11 @@ const Portfolio = () => {
           decoding="async"
           onLoad={(event) => whenDecoded(event.currentTarget, () => markImageReady(imageUrl))}
           onError={() => markImageReady(imageUrl)}
-          {...stylex.props(styles.projectImage, index % 2 ? styles.imageTiltRight : styles.imageTiltLeft)}
+          {...stylex.props(styles.projectImage)}
         />
         <div style={{ height: 100, width: "100%" }}>
           <div
-            className={`portfolio-item-meta ${stylex.props(styles.metaZoom).className}`}
+            className="portfolio-item-meta"
             style={{ paddingBottom: 18, paddingLeft: 18, paddingRight: 18 }}
           >
             <h5>
@@ -955,9 +1301,7 @@ const Portfolio = () => {
                   onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
-                    setWriteupOffset({ x: 0, y: 0 });
-                    setWriteupNumber(index + 1);
-                    setOpenWriteup(project.slug);
+                    openWriteupFor(project, index);
                   }}
                   {...stylex.props(stylex.defaultMarker(), styles.pageGlyph)}
                 >
@@ -1021,19 +1365,21 @@ const Portfolio = () => {
         aria-busy={!isImageReady}
         className="two columns portfolio-item"
       >
-        <div {...stylex.props(stylex.defaultMarker(), styles.hvrGrow)}>
-          {project.url ? (
-            <a
-              target="_blank"
-              href={project.url}
-              rel="noopener noreferrer"
-              {...stylex.props(styles.projectLink)}
-            >
-              {card}
-            </a>
-          ) : (
-            <div {...stylex.props(styles.projectNoLink)}>{card}</div>
-          )}
+        <div
+          onMouseEnter={startPulse}
+          onMouseLeave={stopPulse}
+          {...stylex.props(stylex.defaultMarker(), styles.hvrGrow)}
+        >
+          <div
+            role={project.url || project.writeup ? "link" : undefined}
+            tabIndex={project.url || project.writeup ? 0 : undefined}
+            onClick={(event) => openProject(event, project, index)}
+            onAuxClick={(event) => event.button === 1 && openProject(event, project, index, true)}
+            onKeyDown={(event) => event.key === "Enter" && openProject(event, project, index)}
+            {...stylex.props(project.url || project.writeup ? styles.projectLink : styles.projectNoLink)}
+          >
+            {card}
+          </div>
         </div>
       </div>
     );
@@ -1059,65 +1405,23 @@ const Portfolio = () => {
 
   return (
     <section id="portfolio">
-      {writeupProject && (
-        <div {...stylex.props(styles.writeupScrim)} onClick={() => setOpenWriteup(null)}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={`About ${writeupProject.title}`}
-            onClick={(event) => event.stopPropagation()}
-            {...writeupDragHandlers}
-            style={{ transform: `translate(${writeupOffset.x}px, ${writeupOffset.y}px)` }}
-            {...stylex.props(
-              styles.writeupBox,
-              writeupParts.images.length > 0 && styles.writeupBoxWide,
-              isDraggingWriteup && styles.writeupBoxDragging
-            )}
-          >
-            <div data-drag-handle {...stylex.props(styles.writeupBar)}>
-              {writeupNumber && <>&#40;{writeupNumber}&#41;&nbsp;</>}
-              {writeupProject.title}
-              <button
-                type="button"
-                aria-label="Close"
-                autoFocus
-                onClick={() => setOpenWriteup(null)}
-                {...stylex.props(stylex.defaultMarker(), styles.writeupBarClose)}
-              >
-                <span {...stylex.props(styles.roundFace, styles.writeupBarCloseFace)}>
-                  <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true">
-                    <path d="M1 1l9 9M10 1l-9 9" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" />
-                  </svg>
-                </span>
-              </button>
-            </div>
-            {writeupParts.images.length > 0 ? (
-              <div {...stylex.props(styles.writeupColumns)}>
-                <div {...stylex.props(styles.writeupImages)}>
-                  {writeupParts.images.map((image) => (
-                    <img
-                      key={image.src}
-                      src={image.src}
-                      alt={image.alt}
-                      title={image.alt}
-                      draggable="false"
-                      decoding="async"
-                      {...stylex.props(styles.writeupImage)}
-                    />
-                  ))}
-                </div>
-                <div {...stylex.props(styles.writeupText)}>
-                  <Writeup text={writeupParts.body} />
-                </div>
-              </div>
-            ) : (
-              <div {...stylex.props(styles.writeupText)}>
-                <Writeup text={writeupProject.writeup} />
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {openWindows.map((win) => {
+        const project = PROJECTS.find((p) => p.slug === win.slug);
+        return (
+          project && (
+            <WriteupWindow
+              key={win.slug}
+              project={project}
+              number={win.number}
+              start={win.start}
+              z={win.z}
+              isTop={win.z === topZ}
+              onClose={() => closeWriteup(win.slug)}
+              onFocus={() => focusWriteup(win.slug)}
+            />
+          )
+        );
+      })}
       <div
         className="row fade-in custom-scrollbar visible"
         style={{ height: "100%", backgroundColor: "white", width: "100%", maxWidth: "100%" }}
