@@ -392,7 +392,7 @@ const styles = stylex.create({
   writeupScrim: {
     position: "fixed",
     inset: 0,
-    zIndex: 400,
+    zIndex: 200000,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -749,7 +749,7 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
   };
 
   return (
-    <div style={{ zIndex: 400 + z }} {...stylex.props(styles.writeupScrim)}>
+    <div style={{ zIndex: 200000 + z }} {...stylex.props(styles.writeupScrim)}>
       <div
         role="dialog"
         aria-label={`About ${project.title}`}
@@ -1116,7 +1116,7 @@ const Portfolio = () => {
       <>
         <div {...stylex.props(styles.urlBarContainer, toolbar && styles.urlBarJoined)}>
           {backHover === 1 && <div {...stylex.props(styles.backHoverCircle(12))} />}
-          {backHover === 3 && <div {...stylex.props(styles.backHoverCircle(99))} />}
+          {backHover === 3 && <div {...stylex.props(styles.backHoverCircle(101))} />}
           <div {...stylex.props(styles.navPadding)}>
             <svg
               width="25"
@@ -1243,7 +1243,7 @@ const Portfolio = () => {
             id="portfolio-wrapper"
             className="bgrid-thirds s-bgrid-thirds cf"
             style={{
-              padding: isMobile ? "70px 10px 100px" : isTwoColumn ? "40px 30px" : "50px 80px",
+              padding: isMobile ? "70px 10px 121px" : isTwoColumn ? "40px 30px 61px" : "50px 80px 71px",
               minHeight: isMobile ? "calc(100vh / 1.1 - 180px)" : "calc(100vh / 1.1 - 200px)",
             }}
           >
