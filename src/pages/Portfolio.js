@@ -182,6 +182,9 @@ const styles = stylex.create({
     zIndex: 100,
     left: 0,
   },
+  urlBarRaised: {
+    zIndex: 300000,
+  },
   urlBarJoined: {
     borderBottomWidth: 0,
     height: 52,
@@ -408,8 +411,12 @@ const styles = stylex.create({
     pointerEvents: "auto",
     position: "relative",
     width: "min(440px, calc(100vw - 40px))",
-    maxHeight: "calc(100% - 70px)",
-    overflowY: "auto",
+    maxHeight: "100%",
+    minWidth: 300,
+    minHeight: 160,
+    maxWidth: "calc(100vw - 40px)",
+    overflow: "hidden",
+    resize: "both",
     paddingTop: 0,
     paddingRight: 0,
     paddingBottom: 0,
@@ -425,7 +432,6 @@ const styles = stylex.create({
   },
   writeupBoxWide: {
     width: "min(640px, calc(100vw - 40px))",
-    overflowY: "hidden",
     paddingTop: 0,
     paddingRight: 0,
     paddingBottom: 0,
@@ -458,6 +464,14 @@ const styles = stylex.create({
   carouselImageCover: {
     objectFit: "cover",
     objectPosition: "top",
+  },
+  carouselLayers: {
+    position: "absolute",
+    inset: 0,
+  },
+  carouselLayer: {
+    position: "absolute",
+    inset: 0,
   },
   carouselStack: {
     display: "grid",
@@ -567,6 +581,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     gap: 10,
+    flexGrow: 1,
     minHeight: 0,
     overflowY: "auto",
     paddingTop: { default: 22, "@media (max-width: 600px)": 18 },
@@ -692,12 +707,85 @@ const styles = stylex.create({
   },
 });
 
+const CarouselMedia = ({ item, active, near, className }) => {
+  const video = useRef(null);
+  useEffect(() => {
+    const el = video.current;
+    if (!el) return;
+    if (active) el.play().catch(() => {});
+    else el.pause();
+  }, [active]);
+
+  if (item.type !== "video") {
+    return (
+      <img
+        src={item.src}
+        alt={item.alt}
+        aria-hidden={!active}
+        draggable="false"
+        decoding="async"
+        {...className}
+      />
+    );
+  }
+  return (
+    <video
+      ref={video}
+      poster={item.poster}
+      aria-label={item.alt}
+      aria-hidden={!active}
+      muted
+      loop
+      playsInline
+      preload={active || near ? "auto" : "none"}
+      {...className}
+    >
+      <source src={item.src} type="video/mp4" />
+    </video>
+  );
+};
+
+const prefetched = new Set();
+const prefetchWriteup = (project) => {
+  if (!project.writeup || prefetched.has(project.slug)) return;
+  prefetched.add(project.slug);
+  splitWriteupImages(project.writeup).images.forEach((item) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = item.type === "video" ? item.poster : item.src;
+  });
+};
+
 const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) => {
   const [slide, setSlide] = useState(0);
   const [offset, setOffset] = useState(start);
   const [dragging, setDragging] = useState(false);
   const drag = useRef(null);
+  const box = useRef(null);
+  const resizing = useRef(null);
   const parts = useMemo(() => splitWriteupImages(project.writeup), [project]);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const observer = new ResizeObserver(() => {
+      const prev = resizing.current;
+      if (!prev) return;
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      setOffset((o) => ({ x: o.x + (w - prev.w) / 2, y: o.y + (h - prev.h) / 2 }));
+      resizing.current = { w, h };
+    });
+    observer.observe(el);
+    const stop = () => {
+      resizing.current = null;
+    };
+    window.addEventListener("pointerup", stop);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("pointerup", stop);
+    };
+  }, []);
   const imagesOnly = Boolean(parts.images.length && !parts.body.trim());
 
   useEffect(() => {
@@ -716,8 +804,13 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
     onPointerDown: (event) => {
       if (event.button !== 0 || event.target.closest("a, button, [data-writeup-text]")) return;
       if (event.pointerType === "touch" && !event.target.closest("[data-drag-handle]")) return;
-      event.preventDefault();
       const box = event.currentTarget;
+      const rect = box.getBoundingClientRect();
+      if (rect.right - event.clientX < 20 && rect.bottom - event.clientY < 20) {
+        resizing.current = { w: box.offsetWidth, h: box.offsetHeight };
+        return;
+      }
+      event.preventDefault();
       box.setPointerCapture(event.pointerId);
       drag.current = {
         id: event.pointerId,
@@ -751,6 +844,7 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
   return (
     <div style={{ zIndex: 200000 + z }} {...stylex.props(styles.writeupScrim)}>
       <div
+        ref={box}
         role="dialog"
         aria-label={`About ${project.title}`}
         onPointerDownCapture={onFocus}
@@ -800,41 +894,33 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
                 imagesOnly && styles.carouselLast
               )}
             >
-              {FIT_CAROUSELS.has(project.slug) ? (
-                <div {...stylex.props(styles.carouselStack)}>
-                  {parts.images.map((image, i) => (
-                    <img
+              <div
+                {...stylex.props(
+                  FIT_CAROUSELS.has(project.slug) ? styles.carouselStack : styles.carouselLayers
+                )}
+              >
+                {parts.images.map((image, i) => {
+                  const count = parts.images.length;
+                  const near = count > 1 && (i === (slide + 1) % count || i === (slide - 1 + count) % count);
+                  return (
+                    <CarouselMedia
                       key={image.src}
-                      src={image.src}
-                      alt={image.alt}
-                      aria-hidden={i !== slide}
-                      draggable="false"
-                      decoding="async"
-                      {...stylex.props(
+                      item={image}
+                      active={i === slide}
+                      near={near}
+                      className={stylex.props(
                         styles.carouselImage,
-                        styles.carouselStackImage,
+                        FIT_CAROUSELS.has(project.slug) ? styles.carouselStackImage : styles.carouselLayer,
                         i !== slide && styles.carouselStackHidden,
                         LIGHT_CAROUSELS.has(project.slug) && !FULL_BLEED.has(project.slug) && styles.carouselImageLight,
-                        styles.carouselImageFit,
-                        project.slug === "dreamland" && styles.carouselImagePadY
+                        FIT_CAROUSELS.has(project.slug) && styles.carouselImageFit,
+                        project.slug === "dreamland" && styles.carouselImagePadY,
+                        isCoverImage(image.src) && styles.carouselImageCover
                       )}
                     />
-                  ))}
-                </div>
-              ) : (
-                <img
-                  key={parts.images[slide % parts.images.length].src}
-                  src={parts.images[slide % parts.images.length].src}
-                  alt={parts.images[slide % parts.images.length].alt}
-                  draggable="false"
-                  decoding="async"
-                  {...stylex.props(
-                    styles.carouselImage,
-                    LIGHT_CAROUSELS.has(project.slug) && !FULL_BLEED.has(project.slug) && styles.carouselImageLight,
-                    isCoverImage(parts.images[slide % parts.images.length].src) && styles.carouselImageCover
-                  )}
-                />
-              )}
+                  );
+                })}
+              </div>
               {parts.images.length > 1 && (
                 <>
                   {[
@@ -1114,7 +1200,13 @@ const Portfolio = () => {
 
     return (
       <>
-        <div {...stylex.props(styles.urlBarContainer, toolbar && styles.urlBarJoined)}>
+        <div
+          {...stylex.props(
+            styles.urlBarContainer,
+            toolbar && styles.urlBarJoined,
+            suggestOpen && styles.urlBarRaised
+          )}
+        >
           {backHover === 1 && <div {...stylex.props(styles.backHoverCircle(12))} />}
           {backHover === 3 && <div {...stylex.props(styles.backHoverCircle(101))} />}
           <div {...stylex.props(styles.navPadding)}>
@@ -1366,7 +1458,10 @@ const Portfolio = () => {
         className="two columns portfolio-item"
       >
         <div
-          onMouseEnter={startPulse}
+          onMouseEnter={(event) => {
+            startPulse(event);
+            prefetchWriteup(project);
+          }}
           onMouseLeave={stopPulse}
           {...stylex.props(stylex.defaultMarker(), styles.hvrGrow)}
         >

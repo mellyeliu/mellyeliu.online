@@ -1,8 +1,6 @@
 ![Home](apocrypha/01-home.webp)
 
-![Deities](apocrypha/02-deities.webp)
-
-![World](apocrypha/03-world.webp)
+![Drawing a god](apocrypha/02-draw.mp4)
 
 ![Testament](apocrypha/04-testament.webp)
 

@@ -82,6 +82,19 @@ const imageSrc = (src) => (/^(https?:|\/)/.test(src) ? src : getProjectImageUrl(
 
 const IMAGE_BLOCK = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
 
+const VIDEO_FILE = /\.(mp4|webm|mov)$/i;
+
+const toMedia = (alt, path) => {
+  const src = imageSrc(path);
+  if (!VIDEO_FILE.test(path)) return { type: "image", alt, src };
+  return {
+    type: "video",
+    alt,
+    src: src.replace(VIDEO_FILE, ".mp4"),
+    poster: src.replace(VIDEO_FILE, ".webp"),
+  };
+};
+
 export const splitWriteupImages = (text) => {
   const images = [];
   const body = text
@@ -89,7 +102,7 @@ export const splitWriteupImages = (text) => {
     .split(/\n\s*\n/)
     .filter((block) => {
       const image = block.trim().match(IMAGE_BLOCK);
-      if (image) images.push({ alt: image[1], src: imageSrc(image[2]) });
+      if (image) images.push(toMedia(image[1], image[2]));
       return !image;
     })
     .join("\n\n");
