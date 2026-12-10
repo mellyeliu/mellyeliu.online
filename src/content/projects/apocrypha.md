@@ -1,10 +1,10 @@
-![Home](apocrypha/01-home.webp)
+![Home](apocrypha/01-home.mp4)
+
+![Divine Creation](apocrypha/05-divine-creation.mp4)
 
 ![Drawing a god](apocrypha/02-draw.mp4)
 
 ![Testament](apocrypha/04-testament.webp)
-
-![Divine Creation](apocrypha/05-divine-creation.webp)
 
 ![Sacred Deck](apocrypha/06-sacred-deck.webp)
 

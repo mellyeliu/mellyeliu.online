@@ -1,6 +1,6 @@
 ![Title screen](boygame/01-title.webp)
 
-![Tamagotchi](boygame/02-tamagotchi.webp)
+![Tamagotchi and Game Boy Color](boygame/02-handhelds.webp)
 
 ![Who would you pick?](boygame/03-vote.webp)
 
@@ -8,7 +8,7 @@
 
 ![Boy Zine](boygame/05-zine.webp)
 
-![Poster](boygame/06-poster.webp)
+![Poster with four character close-ups](boygame/06-poster-details.webp)
 
 *˚ʚ why play gameboy when you can play boy♡game? ɞ˚*
 

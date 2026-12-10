@@ -117,9 +117,14 @@ const Writeup = ({ text }) =>
       const trimmed = block.trim();
       const image = trimmed.match(IMAGE_BLOCK);
       if (image) {
+        const media = toMedia(image[1], image[2]);
         return (
           <figure key={i} {...stylex.props(styles.figure)}>
-            <img src={imageSrc(image[2])} alt={image[1]} loading="lazy" {...stylex.props(styles.image)} />
+            {media.type === "video" ? (
+              <video src={media.src} poster={media.poster} aria-label={media.alt} controls playsInline preload="none" {...stylex.props(styles.image)} />
+            ) : (
+              <img src={media.src} alt={media.alt} loading="lazy" {...stylex.props(styles.image)} />
+            )}
             {image[1] && <figcaption {...stylex.props(styles.caption)}>{image[1]}</figcaption>}
           </figure>
         );

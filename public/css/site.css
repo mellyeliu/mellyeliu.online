@@ -77,11 +77,6 @@ section {
 
 ::selection {
   background: transparent;
-  text-shadow: 0 0 2px #c9a2f5, 0 0 7px #c9a2f5, 0 0 12px rgba(201, 162, 245, 0.7);
-}
-
-img::selection {
-  background: transparent;
 }
 
 button,
@@ -214,11 +209,6 @@ button {
 
 button:hover {
   color: rgb(200, 200, 200);
-}
-
-button::selection {
-  background: none;
-  color: white;
 }
 
 button:focus {
@@ -442,15 +432,6 @@ img#headerpic {
   color: rgb(43, 43, 43) !important;
   cursor: pointer;
   font-size: 19px;
-}
-
-#play-button::selection,
-#play-button i::selection {
-  color: white !important;
-}
-
-.fa-play::selection {
-  background-color: white !important;
 }
 
 .draggableImage {
@@ -707,6 +688,23 @@ button#one-tab {
 
   #portfolio h2 {
     margin-bottom: 5px;
+  }
+
+  #portfolio .rwt__tabs {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  #portfolio .rwt__tablist {
+    flex-shrink: 0;
+  }
+
+  #portfolio .rwt__tabpanel {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    overflow: auto;
   }
 
   #portfolio-wrapper {

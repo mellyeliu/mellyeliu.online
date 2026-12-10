@@ -89,11 +89,19 @@ const stopPulse = (event) => {
 
 const LINK_LABELS = { "digital-nostalgia": "Read here" };
 
-const LIGHT_CAROUSELS = new Set(["dreamland", "digital-nostalgia", "moments"]);
-const COVER_IMAGES = ["boygame/05-zine.webp"];
-const isCoverImage = (src) => COVER_IMAGES.some((name) => src.endsWith(name));
+const LIGHT_CAROUSELS = new Set(["dreamland", "digital-nostalgia", "moments", "cyberhug-collective"]);
+const COVER_IMAGE = "/boygame/05-zine.webp";
+const FILL_IMAGES = ["/boygame/02-handhelds.webp", "/boygame/06-poster-details.webp"];
+const MOMENTS_SCREENSHOTS = ["/moments/01-game.webp", "/moments/03-hot-carl.webp"];
+const BOIL_FRAMES = [2, 9, 17];
+const lineBoil = stylex.keyframes({
+  "0%": { filter: "url(#moments-boil-2)" },
+  "33%": { filter: "url(#moments-boil-9)" },
+  "66%": { filter: "url(#moments-boil-17)" },
+  "100%": { filter: "url(#moments-boil-2)" },
+});
 const FULL_BLEED = new Set(["moments", "digital-nostalgia"]);
-const FIT_CAROUSELS = new Set(["dreamland", "digital-nostalgia", "moments"]);
+const FIT_CAROUSELS = new Set(["dreamland", "digital-nostalgia", "love-love-love", "cyberhug-collective"]);
 const HOME_PREFIX = "C://Users/mellyeliu/";
 const CLOSET_URL = `${HOME_PREFIX}Closet`;
 
@@ -399,8 +407,8 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    paddingTop: 124,
-    paddingBottom: 72,
+    paddingTop: 12,
+    paddingBottom: 42,
     paddingLeft: 20,
     paddingRight: 20,
     backgroundImage: "none",
@@ -410,13 +418,12 @@ const styles = stylex.create({
   writeupBox: {
     pointerEvents: "auto",
     position: "relative",
-    width: "min(440px, calc(100vw - 40px))",
+    width: "min(350px, calc(100vw - 40px))",
     maxHeight: "100%",
     minWidth: 300,
     minHeight: 160,
     maxWidth: "calc(100vw - 40px)",
     overflow: "hidden",
-    resize: "both",
     paddingTop: 0,
     paddingRight: 0,
     paddingBottom: 0,
@@ -430,8 +437,40 @@ const styles = stylex.create({
     borderColor: colors.black,
     cursor: "grab",
   },
+  resizeHandle: {
+    position: "absolute",
+    zIndex: 2,
+    touchAction: "none",
+  },
+  resizeSide: {
+    top: 33,
+    bottom: 8,
+    width: 7,
+    cursor: "ew-resize",
+  },
+  resizeLeft: {
+    left: 0,
+  },
+  resizeRight: {
+    right: 0,
+  },
+  resizeBottom: {
+    left: 0,
+    right: 20,
+    bottom: 0,
+    height: 8,
+    cursor: "ns-resize",
+  },
+  resizeCorner: {
+    bottom: 0,
+    right: 0,
+    width: 20,
+    height: 20,
+    cursor: "nwse-resize",
+    backgroundImage: "linear-gradient(135deg, transparent 64%, #777 65%, #777 69%, transparent 70%, transparent 78%, #777 79%, #777 83%, transparent 84%)",
+  },
   writeupBoxWide: {
-    width: "min(640px, calc(100vw - 40px))",
+    width: "min(500px, calc(100vw - 40px))",
     paddingTop: 0,
     paddingRight: 0,
     paddingBottom: 0,
@@ -440,13 +479,32 @@ const styles = stylex.create({
   carousel: {
     position: "relative",
     flexShrink: 0,
-    height: { default: "min(400px, 48vh)", "@media (max-width: 600px)": 220 },
+    height: { default: "min(315px, 41vh)", "@media (max-width: 600px)": 175 },
     backgroundImage: "none",
     backgroundColor: "#0b0b0b",
     borderBottomWidth: 0.5,
     borderBottomStyle: "solid",
     borderBottomColor: colors.black,
     overflow: "hidden",
+  },
+  momentsCarousel: {
+    aspectRatio: "5 / 3",
+    height: "auto",
+  },
+  momentsScreenshot: {
+    transform: "scale(1.09)",
+  },
+  lineBoil: {
+    animationName: lineBoil,
+    animationDuration: "420ms",
+    animationTimingFunction: "steps(1, end)",
+    animationIterationCount: "infinite",
+  },
+  filterDefinitions: {
+    position: "absolute",
+    width: 0,
+    height: 0,
+    pointerEvents: "none",
   },
   carouselLast: {
     borderBottomWidth: 0,
@@ -460,6 +518,9 @@ const styles = stylex.create({
   },
   carouselImageFit: {
     height: "auto",
+  },
+  carouselImageFill: {
+    objectFit: "cover",
   },
   carouselImageCover: {
     objectFit: "cover",
@@ -519,10 +580,6 @@ const styles = stylex.create({
     paddingLeft: { default: 36, "@media (max-width: 600px)": 18 },
     paddingRight: { default: 36, "@media (max-width: 600px)": 18 },
   },
-  carouselChevronLight: {
-    color: "#000",
-    textShadow: "0 0 4px rgba(255, 255, 255, 0.9)",
-  },
   carouselDotLight: {
     borderColor: "#424242",
   },
@@ -536,11 +593,12 @@ const styles = stylex.create({
     paddingBottom: 4,
     paddingLeft: 6,
     color: "#fff",
+    WebkitTextStroke: "0.25px rgba(0, 0, 0, 0.55)",
     fontFamily: fonts.serif,
     fontSize: 22,
     fontWeight: 300,
     lineHeight: 1,
-    textShadow: "0 0 4px rgba(0, 0, 0, 0.55)",
+    textShadow: "0 0 1px rgba(0, 0, 0, 0.35)",
   },
   carouselPrev: {
     left: 10,
@@ -707,7 +765,7 @@ const styles = stylex.create({
   },
 });
 
-const CarouselMedia = ({ item, active, near, className }) => {
+const CarouselMedia = ({ item, active, near, loadPreview, className }) => {
   const video = useRef(null);
   useEffect(() => {
     const el = video.current;
@@ -719,11 +777,12 @@ const CarouselMedia = ({ item, active, near, className }) => {
   if (item.type !== "video") {
     return (
       <img
-        src={item.src}
+        src={loadPreview ? item.src : undefined}
         alt={item.alt}
         aria-hidden={!active}
         draggable="false"
         decoding="async"
+        fetchPriority={active ? "high" : "low"}
         {...className}
       />
     );
@@ -731,13 +790,13 @@ const CarouselMedia = ({ item, active, near, className }) => {
   return (
     <video
       ref={video}
-      poster={item.poster}
+      poster={loadPreview ? item.poster : undefined}
       aria-label={item.alt}
       aria-hidden={!active}
       muted
       loop
       playsInline
-      preload={active || near ? "auto" : "none"}
+      preload={active ? "auto" : near ? "metadata" : "none"}
       {...className}
     >
       <source src={item.src} type="video/mp4" />
@@ -746,47 +805,47 @@ const CarouselMedia = ({ item, active, near, className }) => {
 };
 
 const prefetched = new Set();
-const prefetchWriteup = (project) => {
-  if (!project.writeup || prefetched.has(project.slug)) return;
-  prefetched.add(project.slug);
-  splitWriteupImages(project.writeup).images.forEach((item) => {
+const prefetchWriteup = (project, onIntent = false) => {
+  if (!project?.writeup) return;
+  const connection = navigator.connection;
+  if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? "")) return;
+
+  const items = splitWriteupImages(project.writeup).images;
+  items.slice(0, onIntent ? 3 : 1).forEach((item) => {
+    const src = item.type === "video" ? item.poster : item.src;
+    if (prefetched.has(src)) return;
+    prefetched.add(src);
     const img = new Image();
+    img.fetchPriority = "low";
     img.decoding = "async";
-    img.src = item.type === "video" ? item.poster : item.src;
+    img.onerror = () => prefetched.delete(src);
+    img.src = src;
   });
+
+  const first = items[0];
+  if (!onIntent || first?.type !== "video" || prefetched.has(first.src)) return;
+  prefetched.add(first.src);
+  const video = document.createElement("video");
+  video.preload = "metadata";
+  video.addEventListener("error", () => prefetched.delete(first.src), { once: true });
+  video.src = first.src;
 };
 
 const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) => {
   const [slide, setSlide] = useState(0);
   const [offset, setOffset] = useState(start);
   const [dragging, setDragging] = useState(false);
+  const [size, setSize] = useState(null);
   const drag = useRef(null);
-  const box = useRef(null);
-  const resizing = useRef(null);
   const parts = useMemo(() => splitWriteupImages(project.writeup), [project]);
 
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return undefined;
-    const observer = new ResizeObserver(() => {
-      const prev = resizing.current;
-      if (!prev) return;
-      const w = el.offsetWidth;
-      const h = el.offsetHeight;
-      setOffset((o) => ({ x: o.x + (w - prev.w) / 2, y: o.y + (h - prev.h) / 2 }));
-      resizing.current = { w, h };
-    });
-    observer.observe(el);
-    const stop = () => {
-      resizing.current = null;
-    };
-    window.addEventListener("pointerup", stop);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("pointerup", stop);
-    };
-  }, []);
   const imagesOnly = Boolean(parts.images.length && !parts.body.trim());
+  const isMoments = project.slug === "moments";
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const fitCarousel = !size && FIT_CAROUSELS.has(project.slug);
+  const lightCarousel = LIGHT_CAROUSELS.has(project.slug) &&
+    !(project.slug === "cyberhug-collective" && parts.images[slide]?.src.endsWith("/04-intro.webp"));
+
 
   useEffect(() => {
     if (!isTop) return undefined;
@@ -802,29 +861,72 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
 
   const dragHandlers = {
     onPointerDown: (event) => {
-      if (event.button !== 0 || event.target.closest("a, button, [data-writeup-text]")) return;
-      if (event.pointerType === "touch" && !event.target.closest("[data-drag-handle]")) return;
+      if (event.button !== 0) return;
       const box = event.currentTarget;
       const rect = box.getBoundingClientRect();
-      if (rect.right - event.clientX < 20 && rect.bottom - event.clientY < 20) {
-        resizing.current = { w: box.offsetWidth, h: box.offsetHeight };
-        return;
-      }
+      const resizeEdge = event.target.closest("[data-resize-handle]")?.dataset.resizeHandle;
+      if (event.target.closest("a, button, [data-writeup-text]")) return;
+      if (event.pointerType === "touch" && !resizeEdge && !event.target.closest("[data-drag-handle]")) return;
       event.preventDefault();
       box.setPointerCapture(event.pointerId);
+      const zoom = rect.width / box.offsetWidth || 1;
+      const width = rect.width / zoom;
+      const height = rect.height / zoom;
+      const headerHeight = box.querySelector("[data-drag-handle]").getBoundingClientRect().height / zoom;
+      const carouselHeight = (box.querySelector("[data-writeup-carousel]")?.getBoundingClientRect().height ?? 0) / zoom;
+      const contentRatio = (height - headerHeight) / width;
+      const centerX = rect.left + rect.width / 2;
+      const availableWidth = resizeEdge === "left" ? rect.right :
+        resizeEdge === "bottom" ? 2 * Math.min(centerX, window.innerWidth - centerX) :
+        window.innerWidth - rect.left;
+      const scrim = box.parentElement;
+      const padding = getComputedStyle(scrim);
+      const availableHeight = scrim.clientHeight - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom);
       drag.current = {
         id: event.pointerId,
+        resizeEdge,
+        width,
+        height,
+        headerHeight,
+        carouselHeight,
+        contentRatio,
+        maxWidth: Math.min(
+          availableWidth / zoom,
+          scrim.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight),
+          (Math.min(availableHeight, (window.innerHeight - Math.max(0, rect.top)) / zoom) - headerHeight) / contentRatio
+        ),
         x: event.clientX,
         y: event.clientY,
         start: offset,
-        top: box.getBoundingClientRect().top,
-        scale: box.getBoundingClientRect().width / box.offsetWidth || 1,
+        top: rect.top,
+        scale: zoom,
       };
-      setDragging(true);
+      setDragging(!resizeEdge);
     },
     onPointerMove: (event) => {
       const current = drag.current;
       if (!current || current.id !== event.pointerId) return;
+      if (current.resizeEdge) {
+        const { resizeEdge, width, height, headerHeight, carouselHeight, contentRatio: ratio, maxWidth, scale } = current;
+        const dx = (event.clientX - current.x) / scale;
+        const dy = (event.clientY - current.y) / scale;
+        const deltaWidth = {
+          left: -dx,
+          right: dx,
+          bottom: dy / ratio,
+          corner: (dx + dy * ratio) / (1 + ratio ** 2),
+        }[resizeEdge];
+        const projectedWidth = width + deltaWidth;
+        const minWidth = Math.max(300, (160 - headerHeight) / ratio);
+        const nextWidth = Math.max(minWidth, Math.min(maxWidth, projectedWidth));
+        const nextHeight = headerHeight + nextWidth * ratio;
+        setSize({ width: nextWidth, height: nextHeight, carouselHeight: carouselHeight * nextWidth / width });
+        setOffset({
+          x: current.start.x + { left: -1, right: 1, bottom: 0, corner: 1 }[resizeEdge] * (nextWidth - width) / 2,
+          y: current.start.y + (nextHeight - height) / 2,
+        });
+        return;
+      }
       const minY = current.start.y - current.top / current.scale;
       setOffset({
         x: current.start.x + (event.clientX - current.x) / current.scale,
@@ -844,12 +946,11 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
   return (
     <div style={{ zIndex: 200000 + z }} {...stylex.props(styles.writeupScrim)}>
       <div
-        ref={box}
         role="dialog"
         aria-label={`About ${project.title}`}
         onPointerDownCapture={onFocus}
         {...dragHandlers}
-        style={{ transform: `translate(${offset.x}px, ${offset.y}px)` }}
+        style={{ width: size?.width, height: size?.height, transform: `translate(${offset.x}px, ${offset.y}px)` }}
         {...stylex.props(
           styles.writeupBox,
           parts.images.length > 0 && styles.writeupBoxWide,
@@ -886,20 +987,36 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
         </div>
         {parts.images.length > 0 ? (
           <>
+            {isMoments && !reduceMotion && (
+              <svg aria-hidden="true" {...stylex.props(styles.filterDefinitions)}>
+                <defs>
+                  {BOIL_FRAMES.map((seed) => (
+                    <filter key={seed} id={`moments-boil-${seed}`} x="-2%" y="-2%" width="104%" height="104%">
+                      <feTurbulence type="fractalNoise" baseFrequency="0.04 0.07" numOctaves="2" seed={seed} />
+                      <feDisplacementMap in="SourceGraphic" scale="2.5" xChannelSelector="R" yChannelSelector="G" />
+                    </filter>
+                  ))}
+                </defs>
+              </svg>
+            )}
             <div
+              data-writeup-carousel
+              style={{ height: size?.carouselHeight }}
               {...stylex.props(
                 styles.carousel,
-                LIGHT_CAROUSELS.has(project.slug) && styles.carouselLight,
-                FIT_CAROUSELS.has(project.slug) && styles.carouselFit,
+                lightCarousel && styles.carouselLight,
+                fitCarousel && styles.carouselFit,
+                isMoments && !size && styles.momentsCarousel,
                 imagesOnly && styles.carouselLast
               )}
             >
               <div
                 {...stylex.props(
-                  FIT_CAROUSELS.has(project.slug) ? styles.carouselStack : styles.carouselLayers
+                  fitCarousel ? styles.carouselStack : styles.carouselLayers
                 )}
               >
                 {parts.images.map((image, i) => {
+                  const isMomentsScreenshot = MOMENTS_SCREENSHOTS.some((path) => image.src.endsWith(path));
                   const count = parts.images.length;
                   const near = count > 1 && (i === (slide + 1) % count || i === (slide - 1 + count) % count);
                   return (
@@ -908,14 +1025,18 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
                       item={image}
                       active={i === slide}
                       near={near}
+                      loadPreview={fitCarousel || i === slide || near}
                       className={stylex.props(
                         styles.carouselImage,
-                        FIT_CAROUSELS.has(project.slug) ? styles.carouselStackImage : styles.carouselLayer,
+                        fitCarousel ? styles.carouselStackImage : styles.carouselLayer,
                         i !== slide && styles.carouselStackHidden,
-                        LIGHT_CAROUSELS.has(project.slug) && !FULL_BLEED.has(project.slug) && styles.carouselImageLight,
-                        FIT_CAROUSELS.has(project.slug) && styles.carouselImageFit,
+                        lightCarousel && project.slug !== "cyberhug-collective" && !FULL_BLEED.has(project.slug) && styles.carouselImageLight,
+                        fitCarousel && styles.carouselImageFit,
                         project.slug === "dreamland" && styles.carouselImagePadY,
-                        isCoverImage(image.src) && styles.carouselImageCover
+                        (isMoments || (!lightCarousel && !fitCarousel && project.slug !== "cyberhug-collective") || FILL_IMAGES.some((path) => image.src.endsWith(path))) && styles.carouselImageFill,
+                        isMomentsScreenshot && styles.momentsScreenshot,
+                        isMomentsScreenshot && i === slide && !reduceMotion && styles.lineBoil,
+                        image.src.endsWith(COVER_IMAGE) && styles.carouselImageCover
                       )}
                     />
                   );
@@ -940,10 +1061,7 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
                     >
                       <span
                         aria-hidden="true"
-                        {...stylex.props(
-                          styles.carouselChevron,
-                          LIGHT_CAROUSELS.has(project.slug) && styles.carouselChevronLight
-                        )}
+                        {...stylex.props(styles.carouselChevron)}
                       >
                         {glyph}
                       </span>
@@ -963,8 +1081,8 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
                           {...stylex.props(
                             styles.carouselDotFace,
                             i === slide && styles.carouselDotActive,
-                            LIGHT_CAROUSELS.has(project.slug) && styles.carouselDotLight,
-                            LIGHT_CAROUSELS.has(project.slug) && i === slide && styles.carouselDotLightActive
+                            lightCarousel && styles.carouselDotLight,
+                            lightCarousel && i === slide && styles.carouselDotLightActive
                           )}
                         />
                       </button>
@@ -1008,6 +1126,10 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
             )}
           </div>
         )}
+        <div data-resize-handle="left" aria-hidden="true" {...stylex.props(styles.resizeHandle, styles.resizeSide, styles.resizeLeft)} />
+        <div data-resize-handle="right" aria-hidden="true" {...stylex.props(styles.resizeHandle, styles.resizeSide, styles.resizeRight)} />
+        <div data-resize-handle="bottom" aria-hidden="true" {...stylex.props(styles.resizeHandle, styles.resizeBottom)} />
+        <div data-resize-handle="corner" aria-hidden="true" {...stylex.props(styles.resizeHandle, styles.resizeCorner)} />
       </div>
     </div>
   );
@@ -1028,6 +1150,7 @@ const Portfolio = () => {
     onPointerEnter: (event) => event.pointerType === "mouse" && setBackHover(id),
     onPointerLeave: () => setBackHover(0),
   });
+  const section = useRef(null);
   const [openWindows, setOpenWindows] = useState([]);
   const topZ = openWindows.reduce((top, win) => Math.max(top, win.z), 0);
 
@@ -1041,6 +1164,25 @@ const Portfolio = () => {
       return [...wins, { slug: project.slug, number: index + 1, z: nextZ, start: { x: step, y: step } }];
     });
   };
+
+  useEffect(() => {
+    const closeOnBackgroundClick = (event) => {
+      const { target } = event;
+      if (!(target instanceof Element) || event.button !== 0 || event.detail === 0) return;
+      if (target.closest(
+        '[role="dialog"], a, button, input, select, textarea, label, summary, ' +
+        '[contenteditable]:not([contenteditable="false"]), [tabindex], ' +
+        '[role="link"], [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"]'
+      )) return;
+      setOpenWindows((wins) => {
+        if (wins.length === 0) return wins;
+        const front = wins.reduce((top, win) => win.z > top.z ? win : top);
+        return wins.filter((win) => win !== front);
+      });
+    };
+    document.addEventListener("click", closeOnBackgroundClick, true);
+    return () => document.removeEventListener("click", closeOnBackgroundClick, true);
+  }, []);
 
   const closeWriteup = (slug) => setOpenWindows((wins) => wins.filter((win) => win.slug !== slug));
 
@@ -1096,6 +1238,19 @@ const Portfolio = () => {
       window.clearTimeout(fallbackTimer);
     };
   }, [imageLoadKey, priorityImageUrls]);
+
+  useEffect(() => {
+    if (!isContentReady || !section.current || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => {
+        if (!isIntersecting) return;
+        observer.unobserve(target);
+        prefetchWriteup(PROJECTS.find((project) => project.slug === target.dataset.writeup));
+      });
+    }, { rootMargin: "160px" });
+    section.current.querySelectorAll("[data-writeup]").forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, [activeTab, favouritesOnly, isContentReady]);
 
   // Unknown project slugs fall back to the grid.
   useEffect(() => {
@@ -1335,8 +1490,8 @@ const Portfolio = () => {
             id="portfolio-wrapper"
             className="bgrid-thirds s-bgrid-thirds cf"
             style={{
-              padding: isMobile ? "70px 10px 121px" : isTwoColumn ? "40px 30px 61px" : "50px 80px 71px",
-              minHeight: isMobile ? "calc(100vh / 1.1 - 180px)" : "calc(100vh / 1.1 - 200px)",
+              padding: isMobile ? "70px 10px 20px" : isTwoColumn ? "40px 30px 61px" : "50px 80px 71px",
+              minHeight: isMobile ? undefined : "calc(100vh / 1.1 - 200px)",
             }}
           >
             {fadedContent}
@@ -1449,6 +1604,7 @@ const Portfolio = () => {
     return (
       <div
         key={project.title}
+        data-writeup={project.writeup ? project.slug : undefined}
         style={{
           padding: "0 15px",
           opacity: isImageReady ? 1 : 0,
@@ -1460,9 +1616,10 @@ const Portfolio = () => {
         <div
           onMouseEnter={(event) => {
             startPulse(event);
-            prefetchWriteup(project);
+            prefetchWriteup(project, true);
           }}
           onMouseLeave={stopPulse}
+          onFocus={() => prefetchWriteup(project, true)}
           {...stylex.props(stylex.defaultMarker(), styles.hvrGrow)}
         >
           <div
@@ -1499,7 +1656,7 @@ const Portfolio = () => {
   };
 
   return (
-    <section id="portfolio">
+    <section id="portfolio" ref={section}>
       {openWindows.map((win) => {
         const project = PROJECTS.find((p) => p.slug === win.slug);
         return (
