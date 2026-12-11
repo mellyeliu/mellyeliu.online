@@ -4,7 +4,7 @@
 
 ![Who would you pick?](boygame/03-vote.webp)
 
-![Thinking Leaf](boygame/04-studio.webp)
+![Thinking Leaf](boygame/04-thinking-leaf.mp4)
 
 ![Boy Zine](boygame/05-zine.webp)
 

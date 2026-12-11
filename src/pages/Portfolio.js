@@ -3,7 +3,6 @@ import { Tabs, Tab, TabPanel, TabList } from "react-web-tabs";
 import { useLocation, useHistory } from "react-router-dom";
 import * as stylex from "@stylexjs/stylex";
 import BrowserIcons from "../components/portfolio/BrowserIcons";
-import ProjectDetail from "../components/portfolio/ProjectDetail";
 import Closet from "../components/portfolio/Closet";
 import Writeup, { splitWriteupImages } from "../components/portfolio/Writeup";
 import { projects, formatProjectDate, getProjectImageUrl } from "../data/PortfolioData";
@@ -166,6 +165,9 @@ const loadImage = (url) =>
     image.onerror = finish;
     image.src = url;
   });
+
+const DOCK_WIDTH = 245;
+const DOCK_HEIGHT = 33;
 
 const styles = stylex.create({
   hvrGrow: {
@@ -360,7 +362,7 @@ const styles = stylex.create({
     justifyContent: "flex-start",
     height: 32,
     paddingLeft: 16,
-    paddingRight: 40,
+    paddingRight: 96,
     borderBottomWidth: 0.5,
     borderBottomStyle: "solid",
     borderBottomColor: colors.black,
@@ -388,6 +390,12 @@ const styles = stylex.create({
     borderWidth: 0,
     cursor: "pointer",
   },
+  writeupBarMinimize: {
+    right: 58,
+  },
+  writeupBarMaximize: {
+    right: 33,
+  },
   writeupBarCloseFace: {
     width: 24,
     height: 24,
@@ -402,7 +410,10 @@ const styles = stylex.create({
   },
   writeupScrim: {
     position: "fixed",
-    inset: 0,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     zIndex: 200000,
     display: "flex",
     alignItems: "center",
@@ -415,10 +426,68 @@ const styles = stylex.create({
     backgroundColor: "transparent",
     pointerEvents: "none",
   },
+  writeupScrimMaximized: {
+    top: 120,
+    bottom: { default: 63, "@media (max-width: 860px)": 0 },
+    paddingTop: 0,
+    paddingRight: 0,
+    paddingBottom: 0,
+    paddingLeft: 0,
+  },
+  writeupScrimMinimized: {
+    alignItems: "flex-end",
+    justifyContent: "flex-end",
+    paddingRight: 0,
+    paddingBottom: { default: 63, "@media (max-width: 860px)": 0 },
+  },
+  writeupBoxMinimized: {
+    width: `min(${DOCK_WIDTH}px, 100vw)`,
+    height: DOCK_HEIGHT,
+    minWidth: 0,
+    minHeight: 0,
+    cursor: "auto",
+  },
+  writeupDockJoin: {
+    borderRightWidth: 0,
+  },
+  writeupBarMinimized: {
+    height: "100%",
+    borderBottomWidth: 0,
+  },
+  writeupBoxMaximized: {
+    width: "100%",
+    height: "100%",
+    maxWidth: "100%",
+    minWidth: 0,
+    minHeight: 0,
+    borderTopWidth: 0.5,
+    borderRightWidth: 0,
+    borderBottomWidth: 0,
+    borderLeftWidth: 0,
+    cursor: "auto",
+  },
+  carouselMaximized: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minHeight: 0,
+  },
+  carouselMaximizedDark: {
+    backgroundColor: "#000",
+  },
+  writeupTextMaximized: {
+    flexGrow: 0,
+    flexShrink: 1,
+    flexBasis: "auto",
+    maxHeight: "24%",
+    gap: 6,
+    paddingTop: 12,
+    paddingBottom: 9,
+  },
   writeupBox: {
     pointerEvents: "auto",
     position: "relative",
-    width: "min(350px, calc(100vw - 40px))",
+    width: "min(310px, calc(100vw - 40px))",
     maxHeight: "100%",
     minWidth: 300,
     minHeight: 160,
@@ -470,7 +539,7 @@ const styles = stylex.create({
     backgroundImage: "linear-gradient(135deg, transparent 64%, #777 65%, #777 69%, transparent 70%, transparent 78%, #777 79%, #777 83%, transparent 84%)",
   },
   writeupBoxWide: {
-    width: "min(500px, calc(100vw - 40px))",
+    width: "min(440px, calc(100vw - 40px))",
     paddingTop: 0,
     paddingRight: 0,
     paddingBottom: 0,
@@ -479,7 +548,7 @@ const styles = stylex.create({
   carousel: {
     position: "relative",
     flexShrink: 0,
-    height: { default: "min(315px, 41vh)", "@media (max-width: 600px)": 175 },
+    height: { default: "min(275px, 36vh)", "@media (max-width: 600px)": 150 },
     backgroundImage: "none",
     backgroundColor: "#0b0b0b",
     borderBottomWidth: 0.5,
@@ -509,7 +578,15 @@ const styles = stylex.create({
   carouselLast: {
     borderBottomWidth: 0,
   },
+  writeupBarTitle: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
   writeupBarLink: {
+    display: "flex",
+    minWidth: 0,
+    gap: 4,
     color: "inherit",
     textDecoration: "none",
   },
@@ -831,7 +908,7 @@ const prefetchWriteup = (project, onIntent = false) => {
   video.src = first.src;
 };
 
-const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) => {
+const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockColumn, dockRow, onMaximize, onMinimize, onClose, onFocus }) => {
   const [slide, setSlide] = useState(0);
   const [offset, setOffset] = useState(start);
   const [dragging, setDragging] = useState(false);
@@ -842,14 +919,17 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
   const imagesOnly = Boolean(parts.images.length && !parts.body.trim());
   const isMoments = project.slug === "moments";
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const fitCarousel = !size && FIT_CAROUSELS.has(project.slug);
+  const fitCarousel = !maximized && !size && FIT_CAROUSELS.has(project.slug);
+  const slidePath = parts.images[slide]?.src ?? "";
   const lightCarousel = LIGHT_CAROUSELS.has(project.slug) &&
-    !(project.slug === "cyberhug-collective" && parts.images[slide]?.src.endsWith("/04-intro.webp"));
+    !(maximized && isMoments) &&
+    !(project.slug === "cyberhug-collective" &&
+      (slidePath.endsWith("/04-intro.webp") || (maximized && slidePath.endsWith("/02-between-friends.gif"))));
 
 
   useEffect(() => {
     if (!isTop) return undefined;
-    const count = parts.images.length;
+    const count = minimized ? 0 : parts.images.length;
     const onKey = (event) => {
       if (event.key === "Escape") onClose();
       if (count > 1 && event.key === "ArrowRight") setSlide((i) => (i + 1) % count);
@@ -857,11 +937,11 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isTop, parts, onClose]);
+  }, [isTop, minimized, parts, onClose]);
 
   const dragHandlers = {
     onPointerDown: (event) => {
-      if (event.button !== 0) return;
+      if (maximized || minimized || event.button !== 0) return;
       const box = event.currentTarget;
       const rect = box.getBoundingClientRect();
       const resizeEdge = event.target.closest("[data-resize-handle]")?.dataset.resizeHandle;
@@ -944,21 +1024,26 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
   };
 
   return (
-    <div style={{ zIndex: 200000 + z }} {...stylex.props(styles.writeupScrim)}>
+    <div
+      style={{ zIndex: 200000 + z, transform: minimized ? `translate(-${dockColumn * DOCK_WIDTH}px, -${dockRow * DOCK_HEIGHT}px)` : undefined }}
+      {...stylex.props(styles.writeupScrim, maximized && styles.writeupScrimMaximized, minimized && styles.writeupScrimMinimized)}
+    >
       <div
         role="dialog"
         aria-label={`About ${project.title}`}
         onPointerDownCapture={onFocus}
         {...dragHandlers}
-        style={{ width: size?.width, height: size?.height, transform: `translate(${offset.x}px, ${offset.y}px)` }}
+        style={maximized || minimized ? undefined : { width: size?.width, height: size?.height, transform: `translate(${offset.x}px, ${offset.y}px)` }}
         {...stylex.props(
           styles.writeupBox,
           parts.images.length > 0 && styles.writeupBoxWide,
+          maximized && styles.writeupBoxMaximized,
+          minimized && styles.writeupBoxMinimized,
+          minimized && dockColumn > 0 && styles.writeupDockJoin,
           dragging && styles.writeupBoxDragging
         )}
       >
-        <div data-drag-handle {...stylex.props(styles.writeupBar)}>
-          {number && !imagesOnly && <>&#40;{number}&#41;&nbsp;</>}
+        <div data-drag-handle {...stylex.props(styles.writeupBar, minimized && styles.writeupBarMinimized)}>
           {project.url ? (
             <a
               href={project.url}
@@ -966,11 +1051,42 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
               rel="noopener noreferrer"
               {...stylex.props(styles.writeupBarLink)}
             >
-              {project.title} ↗
+              <span {...stylex.props(styles.writeupBarTitle)}>{project.title}</span>
+              <span aria-hidden="true">↗</span>
             </a>
           ) : (
-            project.title
+            <span {...stylex.props(styles.writeupBarTitle)}>{project.title}</span>
           )}
+          <button
+            type="button"
+            aria-label={minimized ? "Show window" : "Minimize window"}
+            title={minimized ? "Show window" : "Minimize window"}
+            onClick={() => { onFocus(); onMinimize(!minimized); }}
+            {...stylex.props(stylex.defaultMarker(), styles.writeupBarClose, styles.writeupBarMinimize)}
+          >
+            <span {...stylex.props(styles.roundFace, styles.writeupBarCloseFace)}>
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="0.75">
+                <path d={minimized ? "M2 6h8M6 2v8" : "M2 8.5h8"} />
+              </svg>
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label={maximized ? "Restore window" : "Maximize window"}
+            title={maximized ? "Restore window" : "Maximize window"}
+            onClick={onMaximize}
+            {...stylex.props(stylex.defaultMarker(), styles.writeupBarClose, styles.writeupBarMaximize)}
+          >
+            <span {...stylex.props(styles.roundFace, styles.writeupBarCloseFace)}>
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="0.75">
+                {maximized ? (
+                  <path d="M4.5 2.5v-1h6v6h-1m-8-3h6v6h-6z" />
+                ) : (
+                  <rect x="1.5" y="1.5" width="9" height="9" />
+                )}
+              </svg>
+            </span>
+          </button>
           <button
             type="button"
             aria-label="Close"
@@ -985,7 +1101,7 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
             </span>
           </button>
         </div>
-        {parts.images.length > 0 ? (
+        {minimized ? null : parts.images.length > 0 ? (
           <>
             {isMoments && !reduceMotion && (
               <svg aria-hidden="true" {...stylex.props(styles.filterDefinitions)}>
@@ -1001,12 +1117,14 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
             )}
             <div
               data-writeup-carousel
-              style={{ height: size?.carouselHeight }}
+              style={{ height: maximized ? undefined : size?.carouselHeight }}
               {...stylex.props(
                 styles.carousel,
                 lightCarousel && styles.carouselLight,
                 fitCarousel && styles.carouselFit,
-                isMoments && !size && styles.momentsCarousel,
+                isMoments && !maximized && !size && styles.momentsCarousel,
+                maximized && styles.carouselMaximized,
+                maximized && !lightCarousel && styles.carouselMaximizedDark,
                 imagesOnly && styles.carouselLast
               )}
             >
@@ -1030,13 +1148,13 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
                         styles.carouselImage,
                         fitCarousel ? styles.carouselStackImage : styles.carouselLayer,
                         i !== slide && styles.carouselStackHidden,
-                        lightCarousel && project.slug !== "cyberhug-collective" && !FULL_BLEED.has(project.slug) && styles.carouselImageLight,
+                        !maximized && lightCarousel && project.slug !== "cyberhug-collective" && !FULL_BLEED.has(project.slug) && styles.carouselImageLight,
                         fitCarousel && styles.carouselImageFit,
-                        project.slug === "dreamland" && styles.carouselImagePadY,
-                        (isMoments || (!lightCarousel && !fitCarousel && project.slug !== "cyberhug-collective") || FILL_IMAGES.some((path) => image.src.endsWith(path))) && styles.carouselImageFill,
-                        isMomentsScreenshot && styles.momentsScreenshot,
+                        !maximized && project.slug === "dreamland" && styles.carouselImagePadY,
+                        !maximized && (isMoments || (!lightCarousel && !fitCarousel && project.slug !== "cyberhug-collective") || FILL_IMAGES.some((path) => image.src.endsWith(path))) && styles.carouselImageFill,
+                        !maximized && isMomentsScreenshot && styles.momentsScreenshot,
                         isMomentsScreenshot && i === slide && !reduceMotion && styles.lineBoil,
-                        image.src.endsWith(COVER_IMAGE) && styles.carouselImageCover
+                        !maximized && image.src.endsWith(COVER_IMAGE) && styles.carouselImageCover
                       )}
                     />
                   );
@@ -1092,7 +1210,7 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
               )}
             </div>
             {!imagesOnly && (
-            <div data-writeup-text {...stylex.props(styles.writeupText)}>
+            <div data-writeup-text {...stylex.props(styles.writeupText, maximized && styles.writeupTextMaximized)}>
               <Writeup text={parts.body} />
               {project.url && (
                 <p {...stylex.props(styles.writeupVisit)}>
@@ -1126,10 +1244,14 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
             )}
           </div>
         )}
-        <div data-resize-handle="left" aria-hidden="true" {...stylex.props(styles.resizeHandle, styles.resizeSide, styles.resizeLeft)} />
-        <div data-resize-handle="right" aria-hidden="true" {...stylex.props(styles.resizeHandle, styles.resizeSide, styles.resizeRight)} />
-        <div data-resize-handle="bottom" aria-hidden="true" {...stylex.props(styles.resizeHandle, styles.resizeBottom)} />
-        <div data-resize-handle="corner" aria-hidden="true" {...stylex.props(styles.resizeHandle, styles.resizeCorner)} />
+        {!maximized && !minimized && (
+          <>
+            <div data-resize-handle="left" aria-hidden="true" {...stylex.props(styles.resizeHandle, styles.resizeSide, styles.resizeLeft)} />
+            <div data-resize-handle="right" aria-hidden="true" {...stylex.props(styles.resizeHandle, styles.resizeSide, styles.resizeRight)} />
+            <div data-resize-handle="bottom" aria-hidden="true" {...stylex.props(styles.resizeHandle, styles.resizeBottom)} />
+            <div data-resize-handle="corner" aria-hidden="true" {...stylex.props(styles.resizeHandle, styles.resizeCorner)} />
+          </>
+        )}
       </div>
     </div>
   );
@@ -1138,7 +1260,7 @@ const WriteupWindow = ({ project, number, start, z, isTop, onClose, onFocus }) =
 const Portfolio = () => {
   const isMobile = useIsMobile();
   const isTwoColumn = useMediaQuery("(max-width: 1200px)");
-  const { pathname } = useLocation();
+  const { pathname, search, hash, state: locationState } = useLocation();
   const history = useHistory();
   const [, setDesktopScreen] = useDesktopScreen();
 
@@ -1151,18 +1273,46 @@ const Portfolio = () => {
     onPointerLeave: () => setBackHover(0),
   });
   const section = useRef(null);
+  const projectSlug = pathname.match(PROJECT_PATH)?.[1] ?? null;
+  const activeProject = projectSlug ? PROJECTS.find((p) => p.slug === projectSlug && p.writeup) : null;
+  const returnTo = locationState?.fullscreenReturn ?? ALL_TAB.path;
   const [openWindows, setOpenWindows] = useState([]);
   const topZ = openWindows.reduce((top, win) => Math.max(top, win.z), 0);
 
-  const openWriteupFor = (project, index) => {
+  const openWriteupFor = (project) => {
     setOpenWindows((wins) => {
       const nextZ = wins.reduce((top, win) => Math.max(top, win.z), 0) + 1;
       if (wins.some((win) => win.slug === project.slug)) {
-        return wins.map((win) => (win.slug === project.slug ? { ...win, z: nextZ } : win));
+        return wins.map((win) => (win.slug === project.slug ? { ...win, z: nextZ, minimized: false } : win));
       }
       const step = (wins.length % 6) * 28;
-      return [...wins, { slug: project.slug, number: index + 1, z: nextZ, start: { x: step, y: step } }];
+      return [...wins, { slug: project.slug, z: nextZ, start: { x: step, y: step } }];
     });
+  };
+
+  const exitFullscreen = () => history.replace(returnTo);
+
+  const maximizeWindow = (project) => {
+    openWriteupFor(project);
+    if (activeProject?.slug === project.slug) {
+      exitFullscreen();
+      return;
+    }
+    const next = `/portfolio/projects/${project.slug}`;
+    const state = { fullscreenReturn: activeProject ? returnTo : `${pathname}${search}${hash}` };
+    if (activeProject) history.replace(next, state);
+    else history.push(next, state);
+  };
+
+  const minimizeWindow = (project, minimized, resumeFullscreen) => {
+    openWriteupFor(project);
+    setOpenWindows((wins) => wins.map((win) =>
+      win.slug === project.slug
+        ? { ...win, minimized, resumeFullscreen: minimized && activeProject?.slug === project.slug }
+        : win
+    ));
+    if (minimized && activeProject?.slug === project.slug) exitFullscreen();
+    if (!minimized && resumeFullscreen) maximizeWindow(project);
   };
 
   useEffect(() => {
@@ -1174,6 +1324,11 @@ const Portfolio = () => {
         '[contenteditable]:not([contenteditable="false"]), [tabindex], ' +
         '[role="link"], [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"]'
       )) return;
+      if (activeProject) {
+        setOpenWindows((wins) => wins.filter((win) => win.slug !== activeProject.slug));
+        history.replace(returnTo);
+        return;
+      }
       setOpenWindows((wins) => {
         if (wins.length === 0) return wins;
         const front = wins.reduce((top, win) => win.z > top.z ? win : top);
@@ -1182,9 +1337,12 @@ const Portfolio = () => {
     };
     document.addEventListener("click", closeOnBackgroundClick, true);
     return () => document.removeEventListener("click", closeOnBackgroundClick, true);
-  }, []);
+  }, [activeProject, history, returnTo]);
 
-  const closeWriteup = (slug) => setOpenWindows((wins) => wins.filter((win) => win.slug !== slug));
+  const closeWriteup = (slug) => {
+    setOpenWindows((wins) => wins.filter((win) => win.slug !== slug));
+    if (activeProject?.slug === slug) exitFullscreen();
+  };
 
   const focusWriteup = (slug) =>
     setOpenWindows((wins) => {
@@ -1201,9 +1359,7 @@ const Portfolio = () => {
   const [suggestQuery, setSuggestQuery] = useState("");
   const [suggestIndex, setSuggestIndex] = useState(-1);
 
-  const projectSlug = pathname.match(PROJECT_PATH)?.[1] ?? null;
   const isCloset = isClosetPath(pathname);
-  const activeProject = projectSlug ? PROJECTS.find((p) => p.slug === projectSlug && p.writeup) : null;
   const projectTabId = activeProject ? `project-${activeProject.slug}` : null;
   const activeTab = getTabFromPath(pathname, projectSlug);
   const activeTabConfig = TABS.find((t) => t.id === activeTab) || ALL_TAB;
@@ -1214,7 +1370,7 @@ const Portfolio = () => {
   const priorityImageCount = isMobile ? 1 : 3;
   const priorityImageUrls = useMemo(
     () =>
-      (isCloset ? [] : activeProject ? [activeProject] : getVisibleProjects(activeCategory, favouritesOnly))
+      (isCloset || activeProject ? [] : getVisibleProjects(activeCategory, favouritesOnly))
         .slice(0, priorityImageCount)
         .map((project) => project.image)
         .filter(Boolean)
@@ -1344,6 +1500,7 @@ const Portfolio = () => {
   };
 
   const renderUrlBar = (urlName, content, { grid = true, urlPath, toolbar = false } = {}) => {
+    const path = urlPath ?? `${URL_PREFIX}${urlName.trim().replace(/\s+/g, "-")}`;
     const fadedContent = (
       <div
         aria-busy={!isContentReady}
@@ -1445,7 +1602,7 @@ const Portfolio = () => {
               }}
               onBlur={closeSuggestions}
               {...stylex.props(styles.urlInput, suggestOpen && styles.urlInputOpen)}
-              defaultValue={urlPath ?? `${URL_PREFIX}${urlName}`}
+              defaultValue={path}
             />
             {suggestOpen && visibleSuggestions.length > 0 && (
               <ul id="url-suggestions" role="listbox" {...stylex.props(styles.suggestions)}>
@@ -1503,13 +1660,13 @@ const Portfolio = () => {
     );
   };
 
-  const openProject = (event, project, index, newTab = false) => {
+  const openProject = (event, project, newTab = false) => {
     if (event.target.closest("a, button")) return;
     const picked = window.getSelection();
     if (picked && !picked.isCollapsed && event.currentTarget.contains(picked.anchorNode)) return;
     const wantsSite = newTab || event.metaKey || event.ctrlKey || event.shiftKey;
     if (project.writeup && !wantsSite) {
-      openWriteupFor(project, index);
+      openWriteupFor(project);
     } else if (project.url) {
       window.open(project.url, "_blank", "noopener,noreferrer");
     }
@@ -1548,7 +1705,7 @@ const Portfolio = () => {
                   onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
-                    openWriteupFor(project, index);
+                    openWriteupFor(project);
                   }}
                   {...stylex.props(stylex.defaultMarker(), styles.pageGlyph)}
                 >
@@ -1625,9 +1782,9 @@ const Portfolio = () => {
           <div
             role={project.url || project.writeup ? "link" : undefined}
             tabIndex={project.url || project.writeup ? 0 : undefined}
-            onClick={(event) => openProject(event, project, index)}
-            onAuxClick={(event) => event.button === 1 && openProject(event, project, index, true)}
-            onKeyDown={(event) => event.key === "Enter" && openProject(event, project, index)}
+            onClick={(event) => openProject(event, project)}
+            onAuxClick={(event) => event.button === 1 && openProject(event, project, true)}
+            onKeyDown={(event) => event.key === "Enter" && openProject(event, project)}
             {...stylex.props(project.url || project.writeup ? styles.projectLink : styles.projectNoLink)}
           >
             {card}
@@ -1655,19 +1812,41 @@ const Portfolio = () => {
     );
   };
 
+  const windows = activeProject && !openWindows.some((win) => win.slug === activeProject.slug)
+    ? [...openWindows, { slug: activeProject.slug, z: topZ + 1, start: { x: 0, y: 0 } }]
+    : openWindows;
+  const dockedWindows = openWindows.filter((win) => win.minimized && win.slug !== activeProject?.slug);
+  const [dockColumns, setDockColumns] = useState(1);
+  useEffect(() => {
+    const element = section.current;
+    if (!element) return undefined;
+    const measure = () => setDockColumns(Math.max(1, Math.floor(element.offsetWidth / DOCK_WIDTH)));
+    const observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <section id="portfolio" ref={section}>
-      {openWindows.map((win) => {
+      {windows.map((win) => {
         const project = PROJECTS.find((p) => p.slug === win.slug);
+        const dockIndex = dockedWindows.indexOf(win);
+        const maximized = activeProject?.slug === win.slug;
         return (
           project && (
             <WriteupWindow
               key={win.slug}
               project={project}
-              number={win.number}
               start={win.start}
-              z={win.z}
-              isTop={win.z === topZ}
+              z={maximized ? topZ + 1 : win.z}
+              isTop={activeProject ? maximized : win.z === topZ}
+              maximized={maximized}
+              minimized={!maximized && Boolean(win.minimized)}
+              dockColumn={dockIndex % dockColumns}
+              dockRow={Math.floor(dockIndex / dockColumns)}
+              onMaximize={() => maximizeWindow(project)}
+              onMinimize={(minimized) => minimizeWindow(project, minimized, win.resumeFullscreen)}
               onClose={() => closeWriteup(win.slug)}
               onFocus={() => focusWriteup(win.slug)}
             />
@@ -1735,9 +1914,7 @@ const Portfolio = () => {
                 <TabPanel tabId={ALL_TAB.id} />
                 <TabPanel tabId={projectTabId}>
                   {activeTab === projectTabId &&
-                    renderUrlBar(activeProject.title, <ProjectDetail project={activeProject} />, {
-                      grid: false,
-                    })}
+                    renderUrlBar(activeProject.title, null, { grid: false })}
                 </TabPanel>
               </>
             ) : (
