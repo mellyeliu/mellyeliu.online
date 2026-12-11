@@ -519,7 +519,7 @@ a.collab:hover {
   font-size: 13px;
   padding-left: 30px;
   background-image: url(/images/tabs.png);
-  border-bottom: 0.5px solid #111111;
+  box-shadow: inset 0 -0.5px #111;
 }
 
 .rwt__tab {
@@ -532,41 +532,61 @@ a.collab:hover {
   font-style: italic;
   font-weight: 500;
   letter-spacing: 0.5px;
-  transition: 0.2s ease-in-out;
+  transition: color 0.2s ease-in-out;
   margin-top: 10px;
-  width: 150px;
-  border-right: 0.5px solid #111111;
-  border-top: 0.5px solid #111111;
-  border-top-left-radius: 10px;
-  border-top-right-radius: 10px;
+  width: 188px;
+  position: relative;
+  isolation: isolate;
+  z-index: 100000;
   height: 50px;
-  bottom: 0px;
-  padding: 0.6rem 0rem;
+  padding: 0.6rem 16px;
 }
 
-button#one-tab {
-  border-left: 0.5px solid #111111 !important;
+.rwt__tab ~ .rwt__tab {
+  margin-left: -30px;
 }
 
-.rwt__tab[aria-selected="false"] {
-  color: #0d0d0d !important;
-  position: relative;
-  bottom: -1px;
+.portfolio-tab-outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  fill: none;
+  stroke: #111;
+  stroke-width: 0.5;
 }
 
-.rwt__tab[aria-selected="true"] {
-  position: relative;
+#portfolio .rwt__tab[aria-selected="true"] {
   color: rgb(42, 42, 42) !important;
-  border-left: 0.5px solid #111111;
-  border-bottom: 1px solid white;
-  z-index: 10;
-  background: white !important;
-  font-weight: 500;
-  bottom: -1px;
+  z-index: 100001;
+}
+
+.portfolio-tab-active-outline,
+.portfolio-tab-divider-cover {
+  display: none;
+}
+
+.portfolio-tab-divider-cover {
+  fill: white;
+  stroke: none;
+}
+
+.rwt__tab[aria-selected="true"] .portfolio-tab-inactive-outline {
+  display: none;
+}
+
+.rwt__tab[aria-selected="true"] .portfolio-tab-active-outline,
+.rwt__tab[aria-selected="true"] .portfolio-tab-divider-cover {
+  display: block;
+}
+
+.rwt__tab[aria-selected="true"] .portfolio-tab-outline {
+  fill: white;
 }
 
 .rwt__tab:hover {
-  transform: scale(1.03);
   color: black;
 }
 

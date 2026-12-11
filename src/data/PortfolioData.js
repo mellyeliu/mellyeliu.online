@@ -33,6 +33,7 @@ export const projects = [
   },
   {
     title: "BOY♡GAME (2.0)",
+    tabTitle: "BOY♡ GAME 2.0",
     favourite: true,
     description:
       <>Couch co-op game to create boys and vote on your favourites. View the <a className="special-links" href="https://www.figma.com/proto/ax0prFmJLAucQZ4dNVh0HW/BOY%E2%99%A1ZINE?page-id=167%3A63219&node-id=167-63263&p=f&viewport=386%2C143%2C0.43&t=Qu2bU8vjyVHPCcAj-1&scaling=contain&content-scaling=fixed">zine</a>, <a className="special-links" href="/images/portfolio/boyposter.webp">poster</a>, <a className="special-links" href="/images/portfolio/femcel-worksheet.png">worksheet</a>, <a className="special-links" href="https://www.figma.com/proto/7QemW22jZhpVvq8FENwX4f/BOY%E2%99%A1GAME">analog game</a>, and <a className="special-links" href="https://thinkingleaf.space/">studio site</a>.</>,
@@ -51,6 +52,7 @@ export const projects = [
   },
   {
     title: "CYBERHUG COLLECTIVE",
+    tabTitle: "Cyberhug Collective",
     favourite: true,
     description:
       <>Musings on digital intimacy.  View the <a className="special-links" href="https://web.archive.org/web/20260414032632/https://cyberhug.studio/">website</a> and <a className="special-links" href="https://www.instagram.com/cyber.hug/">brainstorm</a>.</>,

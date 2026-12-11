@@ -2,7 +2,7 @@
 
 ![Divine Creation](apocrypha/05-divine-creation.mp4)
 
-![Drawing a god](apocrypha/02-draw.mp4)
+![Drawing in the world](apocrypha/03-scene-drawing.mp4)
 
 ![Testament](apocrypha/04-testament.webp)
 

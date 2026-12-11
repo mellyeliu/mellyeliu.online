@@ -166,6 +166,28 @@ const loadImage = (url) =>
     image.src = url;
   });
 
+function TabOutline({ tabId, first = false }) {
+  const outlineId = `portfolio-tab-outline-${tabId}`;
+  const maskId = `${outlineId}-mask`;
+
+  return (
+    <svg className="portfolio-tab-outline" aria-hidden="true" viewBox="0 0 188 50" preserveAspectRatio="none">
+      <defs>
+        <path id={outlineId} d="M 3.5 49.75 C 9.5 49.75 10.5 42.9 12 36 L 17 13 C 19 4 21 0.5 31 0.5 H 157 C 167 0.5 169 4 171 13 L 176 36 C 177.5 42.9 178.5 49.75 184.5 49.75" />
+        {!first && (
+          <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="188" height="50">
+            <rect width="188" height="50" fill="white" stroke="none" />
+            <use href={`#${outlineId}`} transform="translate(-158 0)" fill="black" stroke="black" />
+          </mask>
+        )}
+      </defs>
+      <use className="portfolio-tab-inactive-outline" href={`#${outlineId}`} mask={first ? undefined : `url(#${maskId})`} />
+      <rect className="portfolio-tab-divider-cover" x="3.5" y="49.5" width="181" height="0.5" />
+      <use className="portfolio-tab-active-outline" href={`#${outlineId}`} />
+    </svg>
+  );
+}
+
 const DOCK_WIDTH = 245;
 const DOCK_HEIGHT = 33;
 
@@ -177,7 +199,7 @@ const styles = stylex.create({
     width: "100%",
     display: "flex",
     flexWrap: "nowrap",
-    borderTopWidth: 0.5,
+    borderTopWidth: 0,
     borderBottomWidth: 0.5,
     borderStyle: "solid",
     borderColor: colors.black,
@@ -749,21 +771,25 @@ const styles = stylex.create({
   tabSpacer: {
     height: 5,
   },
-  tab: {
-    zIndex: 100000,
-  },
   projectTab: {
-    zIndex: 100000,
     display: "flex",
     alignItems: "center",
-    gap: 6,
-    paddingRight: 10,
-    paddingLeft: 10,
+    justifyContent: "center",
+    gap: 1,
+    paddingRight: 16,
+    paddingLeft: 16,
     whiteSpace: "nowrap",
   },
   projectTabTitle: {
-    flex: 1,
-    textAlign: "center",
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  cyberhugTabTitle: {
+    maxWidth: 125,
+  },
+  projectTabHeart: {
+    marginInline: -2,
   },
   urlInputOpen: {
     position: "relative",
@@ -923,8 +949,7 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
   const slidePath = parts.images[slide]?.src ?? "";
   const lightCarousel = LIGHT_CAROUSELS.has(project.slug) &&
     !(maximized && isMoments) &&
-    !(project.slug === "cyberhug-collective" &&
-      (slidePath.endsWith("/04-intro.webp") || (maximized && slidePath.endsWith("/02-between-friends.gif"))));
+    !(maximized && project.slug === "cyberhug-collective" && slidePath.endsWith("/02-between-friends.gif"));
 
 
   useEffect(() => {
@@ -1863,10 +1888,10 @@ const Portfolio = () => {
             <TabList {...stylex.props(styles.tabList)}>
               <div {...stylex.props(styles.tabSpacer)}></div>
               <Tab
-                {...stylex.props(styles.tab)}
                 tabFor={ALL_TAB.id}
                 onClick={() => handleTabChange(ALL_TAB.id)}
               >
+                <TabOutline tabId={ALL_TAB.id} first />
                 {isFavouritesOnly(ALL_TAB) ? ALL_TAB.selectedLabel : ALL_TAB.label}
               </Tab>
               {activeProject || isCloset ? (
@@ -1875,8 +1900,16 @@ const Portfolio = () => {
                   tabFor={isCloset ? CLOSET_TAB_ID : projectTabId}
                   onClick={() => handleTabChange(isCloset ? CLOSET_TAB_ID : projectTabId)}
                 >
-                  <span {...stylex.props(styles.projectTabTitle)}>
-                    {isCloset ? "Closet ‧₊˚꩜⋆" : activeProject.title}
+                  <TabOutline tabId={isCloset ? CLOSET_TAB_ID : projectTabId} />
+                  <span {...stylex.props(
+                    styles.projectTabTitle,
+                    activeProject?.slug === "cyberhug-collective" && styles.cyberhugTabTitle
+                  )}>
+                    {isCloset ? "Closet ‧₊˚꩜⋆" : activeProject.tabTitle
+                      ? activeProject.tabTitle.split(/(♡)/).map((part) =>
+                        part === "♡" ? <span key="heart" {...stylex.props(styles.projectTabHeart)}>♡</span> : part
+                      )
+                      : activeProject.title}
                   </span>
                   <button
                     onClick={(e) => {
@@ -1892,10 +1925,10 @@ const Portfolio = () => {
                 TABS.slice(1).map((tab) => (
                   <Tab
                     key={tab.id}
-                    {...stylex.props(styles.tab)}
                     tabFor={tab.id}
                     onClick={() => handleTabChange(tab.id)}
                   >
+                    <TabOutline tabId={tab.id} />
                     {tab.label}
                   </Tab>
                 ))
