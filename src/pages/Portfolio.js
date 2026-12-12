@@ -182,7 +182,7 @@ function TabOutline({ tabId, first = false }) {
         )}
       </defs>
       <use className="portfolio-tab-inactive-outline" href={`#${outlineId}`} mask={first ? undefined : `url(#${maskId})`} />
-      <rect className="portfolio-tab-divider-cover" x="3.5" y="49.5" width="181" height="0.5" />
+      <rect className="portfolio-tab-divider-cover" x="3.5" y="49" width="181" height="2" />
       <use className="portfolio-tab-active-outline" href={`#${outlineId}`} />
     </svg>
   );
@@ -237,8 +237,9 @@ const styles = stylex.create({
     flexShrink: 0,
     whiteSpace: "nowrap",
   },
-  backArrow: {
+  historyArrow: {
     cursor: "pointer",
+    fill: "#111",
     transition: "background-color 0.3s ease",
   },
   spacer: {
@@ -247,7 +248,8 @@ const styles = stylex.create({
   spacerLarge: {
     width: 10,
   },
-  forwardArrow: {
+  historyArrowDisabled: {
+    cursor: "default",
     fill: "#bbb",
   },
   refreshContainer: {
@@ -476,6 +478,19 @@ const styles = stylex.create({
     height: "100%",
     borderBottomWidth: 0,
   },
+  writeupBarReopen: {
+    position: "absolute",
+    inset: 0,
+    width: "100%",
+    height: "100%",
+    borderWidth: 0,
+    cursor: "pointer",
+    textAlign: "left",
+    backgroundColor: {
+      default: "rgb(228, 228, 228)",
+      ":hover": "rgb(218, 218, 218)",
+    },
+  },
   writeupBoxMaximized: {
     width: "100%",
     height: "100%",
@@ -604,6 +619,14 @@ const styles = stylex.create({
     minWidth: 0,
     overflow: "hidden",
     textOverflow: "ellipsis",
+    letterSpacing: {
+      default: "inherit",
+      ":hover": "2px",
+    },
+    transition: {
+      default: "letter-spacing 160ms ease",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
   },
   writeupBarLink: {
     display: "flex",
@@ -1069,7 +1092,16 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
         )}
       >
         <div data-drag-handle {...stylex.props(styles.writeupBar, minimized && styles.writeupBarMinimized)}>
-          {project.url ? (
+          {minimized ? (
+            <button
+              type="button"
+              aria-label={`Reopen ${project.title}`}
+              onClick={() => onMinimize(false)}
+              {...stylex.props(styles.writeupBar, styles.writeupBarReopen)}
+            >
+              <span {...stylex.props(styles.writeupBarTitle)}>{project.title}</span>
+            </button>
+          ) : project.url ? (
             <a
               href={project.url}
               target="_blank"
@@ -1086,12 +1118,12 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
             type="button"
             aria-label={minimized ? "Show window" : "Minimize window"}
             title={minimized ? "Show window" : "Minimize window"}
-            onClick={() => { onFocus(); onMinimize(!minimized); }}
+            onClick={() => onMinimize(!minimized)}
             {...stylex.props(stylex.defaultMarker(), styles.writeupBarClose, styles.writeupBarMinimize)}
           >
             <span {...stylex.props(styles.roundFace, styles.writeupBarCloseFace)}>
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="0.75">
-                <path d={minimized ? "M2 6h8M6 2v8" : "M2 8.5h8"} />
+                <path d="M2 8.5h8" />
               </svg>
             </span>
           </button>
@@ -1288,9 +1320,27 @@ const Portfolio = () => {
   const { pathname, search, hash, state: locationState } = useLocation();
   const history = useHistory();
   const [, setDesktopScreen] = useDesktopScreen();
+  const historyIndex = locationState?.portfolioIndex ?? 0;
+  const furthestHistoryIndex = useRef(historyIndex);
+  const canGoBack = historyIndex > 0;
+  const canGoForward = historyIndex < furthestHistoryIndex.current;
+
+  const historyArrow = (enabled, label, navigate) => ({
+    role: "button",
+    "aria-label": label,
+    "aria-disabled": !enabled,
+    tabIndex: enabled ? 0 : -1,
+    onClick: enabled ? navigate : undefined,
+    onKeyDown: enabled ? (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      navigate();
+    } : undefined,
+    ...stylex.props(styles.historyArrow, !enabled && styles.historyArrowDisabled),
+  });
 
   // The All tab starts on favourites; other tabs start on everything. The star flips it per tab.
-  const [favouriteOverrides, setFavouriteOverrides] = useState({});
+  const favouriteOverrides = locationState?.favouriteOverrides ?? {};
   const isFavouritesOnly = (tab) => favouriteOverrides[tab.id] ?? tab.category === "all";
   const [backHover, setBackHover] = useState(0);
   const hoverCircle = (id) => ({
@@ -1300,7 +1350,6 @@ const Portfolio = () => {
   const section = useRef(null);
   const projectSlug = pathname.match(PROJECT_PATH)?.[1] ?? null;
   const activeProject = projectSlug ? PROJECTS.find((p) => p.slug === projectSlug && p.writeup) : null;
-  const returnTo = locationState?.fullscreenReturn ?? ALL_TAB.path;
   const [openWindows, setOpenWindows] = useState([]);
   const topZ = openWindows.reduce((top, win) => Math.max(top, win.z), 0);
 
@@ -1315,7 +1364,21 @@ const Portfolio = () => {
     });
   };
 
-  const exitFullscreen = () => history.replace(returnTo);
+  const pushPortfolioEntry = (path, state) => {
+    const portfolioIndex = historyIndex + 1;
+    furthestHistoryIndex.current = portfolioIndex;
+    history.push(path, { ...state, portfolioIndex });
+  };
+
+  const pushPortfolio = (path, nextFilters = favouriteOverrides) => {
+    if (path === pathname && !search && !hash && nextFilters === favouriteOverrides) return;
+    pushPortfolioEntry(path, { favouriteOverrides: nextFilters });
+  };
+
+  const exitFullscreen = () => {
+    if (locationState?.fullscreenFromPortfolio) history.goBack();
+    else history.replace(ALL_TAB.path, { favouriteOverrides, portfolioIndex: historyIndex });
+  };
 
   const maximizeWindow = (project) => {
     openWriteupFor(project);
@@ -1324,9 +1387,12 @@ const Portfolio = () => {
       return;
     }
     const next = `/portfolio/projects/${project.slug}`;
-    const state = { fullscreenReturn: activeProject ? returnTo : `${pathname}${search}${hash}` };
-    if (activeProject) history.replace(next, state);
-    else history.push(next, state);
+    const state = {
+      favouriteOverrides,
+      fullscreenFromPortfolio: !activeProject || Boolean(locationState?.fullscreenFromPortfolio),
+    };
+    if (activeProject) history.replace(next, { ...state, portfolioIndex: historyIndex });
+    else pushPortfolioEntry(next, state);
   };
 
   const minimizeWindow = (project, minimized, resumeFullscreen) => {
@@ -1341,7 +1407,7 @@ const Portfolio = () => {
   };
 
   useEffect(() => {
-    const closeOnBackgroundClick = (event) => {
+    const minimizeOnBackgroundClick = (event) => {
       const { target } = event;
       if (!(target instanceof Element) || event.button !== 0 || event.detail === 0) return;
       if (target.closest(
@@ -1350,19 +1416,18 @@ const Portfolio = () => {
         '[role="link"], [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"]'
       )) return;
       if (activeProject) {
-        setOpenWindows((wins) => wins.filter((win) => win.slug !== activeProject.slug));
-        history.replace(returnTo);
+        minimizeWindow(activeProject, true);
         return;
       }
       setOpenWindows((wins) => {
-        if (wins.length === 0) return wins;
-        const front = wins.reduce((top, win) => win.z > top.z ? win : top);
-        return wins.filter((win) => win !== front);
+        const front = wins.reduce((top, win) =>
+          !win.minimized && (!top || win.z > top.z) ? win : top, null);
+        return front ? wins.map((win) => win === front ? { ...win, minimized: true } : win) : wins;
       });
     };
-    document.addEventListener("click", closeOnBackgroundClick, true);
-    return () => document.removeEventListener("click", closeOnBackgroundClick, true);
-  }, [activeProject, history, returnTo]);
+    document.addEventListener("click", minimizeOnBackgroundClick, true);
+    return () => document.removeEventListener("click", minimizeOnBackgroundClick, true);
+  });
 
   const closeWriteup = (slug) => {
     setOpenWindows((wins) => wins.filter((win) => win.slug !== slug));
@@ -1450,15 +1515,8 @@ const Portfolio = () => {
   }, []);
 
   const handleTabChange = (tabId) => {
-    if (tabId === CLOSET_TAB_ID) {
-      history.push(CLOSET_PATH);
-      return;
-    }
-    history.push(
-      tabId === projectTabId
-        ? `/portfolio/projects/${activeProject.slug}`
-        : (TABS.find((t) => t.id === tabId) || ALL_TAB).path
-    );
+    if (tabId === projectTabId) return;
+    pushPortfolio(tabId === CLOSET_TAB_ID ? CLOSET_PATH : (TABS.find((t) => t.id === tabId) || ALL_TAB).path);
   };
 
   const goToUrlName = (name, input) => {
@@ -1468,15 +1526,15 @@ const Portfolio = () => {
       return true;
     }
     if (name === CLOSET_TAB_ID) {
-      history.push(CLOSET_PATH);
+      pushPortfolio(CLOSET_PATH);
       return true;
     }
     const tab = URL_BAR_ROUTES[name];
     if (!tab) return false;
-    history.push(tab.path);
-    if (tab === ALL_TAB) {
-      setFavouriteOverrides((prev) => ({ ...prev, [ALL_TAB.id]: name === "highlights" || name === "selected" }));
-    }
+    const showHighlights = name === "highlights" || name === "selected";
+    pushPortfolio(tab.path, tab === ALL_TAB && showHighlights !== isFavouritesOnly(ALL_TAB)
+      ? { ...favouriteOverrides, [ALL_TAB.id]: showHighlights }
+      : favouriteOverrides);
     if (input) input.value = `${URL_PREFIX}${name.charAt(0).toUpperCase() + name.slice(1)}`;
     return true;
   };
@@ -1544,21 +1602,19 @@ const Portfolio = () => {
             suggestOpen && styles.urlBarRaised
           )}
         >
-          {backHover === 1 && <div {...stylex.props(styles.backHoverCircle(12))} />}
+          {canGoBack && backHover === 1 && <div {...stylex.props(styles.backHoverCircle(12))} />}
           {backHover === 3 && <div {...stylex.props(styles.backHoverCircle(101))} />}
           <div {...stylex.props(styles.navPadding)}>
             <svg
               width="25"
               height="30"
-              onClick={() => setDesktopScreen(Screen.HOME)}
               xmlns="http://www.w3.org/2000/svg"
-              {...stylex.props(styles.backArrow)}
-              {...hoverCircle(1)}
+              {...historyArrow(canGoBack, "Back", history.goBack)}
+              {...(canGoBack && hoverCircle(1))}
             >
               <path
                 d="M21.883 12l-7.527 6.235.644.765 9-7.521-9-7.479-.645.764 7.528 6.236h-12.884v1h21.883z"
                 transform="scale(-1, 1) translate(-24, 0)"
-                fill="black"
               />
             </svg>
 
@@ -1567,8 +1623,7 @@ const Portfolio = () => {
               width="30"
               height="30"
               xmlns="http://www.w3.org/2000/svg"
-              {...stylex.props(styles.forwardArrow)}
-              {...hoverCircle(2)}
+              {...historyArrow(canGoForward, "Forward", history.goForward)}
             >
               <path
                 d="M21.883 12l-7.527 6.235.644.765 9-7.521-9-7.479-.645.764 7.529 6.236h-12.884v1h21.883z"
@@ -1658,7 +1713,7 @@ const Portfolio = () => {
                 aria-label="Show favourites only"
                 aria-pressed={favouritesOnly}
                 onClick={() =>
-                  setFavouriteOverrides((prev) => ({ ...prev, [activeTab]: !favouritesOnly }))
+                  pushPortfolio(`${pathname}${search}${hash}`, { ...favouriteOverrides, [activeTab]: !favouritesOnly })
                 }
                 {...stylex.props(styles.iconButton, styles.favouriteButton)}
               >
@@ -1840,6 +1895,7 @@ const Portfolio = () => {
   const windows = activeProject && !openWindows.some((win) => win.slug === activeProject.slug)
     ? [...openWindows, { slug: activeProject.slug, z: topZ + 1, start: { x: 0, y: 0 } }]
     : openWindows;
+  const frontWindow = openWindows.reduce((top, win) => !win.minimized && (!top || win.z > top.z) ? win : top, null);
   const dockedWindows = openWindows.filter((win) => win.minimized && win.slug !== activeProject?.slug);
   const [dockColumns, setDockColumns] = useState(1);
   useEffect(() => {
@@ -1865,7 +1921,7 @@ const Portfolio = () => {
               project={project}
               start={win.start}
               z={maximized ? topZ + 1 : win.z}
-              isTop={activeProject ? maximized : win.z === topZ}
+              isTop={activeProject ? maximized : win === frontWindow}
               maximized={maximized}
               minimized={!maximized && Boolean(win.minimized)}
               dockColumn={dockIndex % dockColumns}
@@ -1914,7 +1970,8 @@ const Portfolio = () => {
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      history.push(ALL_TAB.path);
+                      if (activeProject) closeWriteup(activeProject.slug);
+                      else pushPortfolio(ALL_TAB.path);
                     }}
                     {...stylex.props(styles.closeButton)}
                   >

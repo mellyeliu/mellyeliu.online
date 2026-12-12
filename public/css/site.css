@@ -583,6 +583,7 @@ a.collab:hover {
 }
 
 .rwt__tab[aria-selected="true"] .portfolio-tab-outline {
+  overflow: visible;
   fill: white;
 }
 
