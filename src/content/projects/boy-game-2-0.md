@@ -8,7 +8,7 @@
 
 ![Boy Zine](boygame/05-zine.webp)
 
-![Poster with four character close-ups](boygame/06-poster-details.webp)
+![To All the Boys I Loved Before poster](boygame/06-poster.webp)
 
 *˚ʚ why play gameboy when you can play boy♡game? ɞ˚*
 

@@ -58,7 +58,9 @@ export const projects = [
       <>Musings on digital intimacy.  View the <a className="special-links" href="https://web.archive.org/web/20260414032632/https://cyberhug.studio/">website</a> and <a className="special-links" href="https://www.instagram.com/cyber.hug/">brainstorm</a>.</>,
     languages: "Figma",
     image: "cyberhug-card.webp",
-    date: "2022-05",
+    date: "2022",
+    endDate: "2023",
+    sortDate: "2023-04",
     type: ["design"],
     url: "https://web.archive.org/web/20260414032632/https://cyberhug.studio/",
     collaborators: [
@@ -122,7 +124,7 @@ export const projects = [
     description:
       <>Welcome Employee 42067. Play as an engineer trying to survive the recession. Explore the universe at <a className="special-links" href="https://moments.codes/">moments.codes</a> and <a className="special-links" href="https://theleek.press/">theleek.press</a>.</>,
     languages: "ChatGPT, Twine, HTML/CSS",
-    image: "moments-card.webp",
+    image: "moments/06-badges.png",
     date: "2023-04",
     type: ["code", "games"],
     url: "https://moments.codes/",
@@ -246,7 +248,7 @@ export const projects = [
     languages: "Python, Framer, Figma",
     image: "serif.png",
     date: "2024-03",
-    type: ["code", "design"],
+    type: ["code"],
     url: "https://www.figma.com/proto/xYi0d8tK6IHz2Zbi8xLY1Z/Serif-App?node-id=470-12601&t=8LfqUkmjph4QIGnv-1&starting-point-node-id=470%3A12601&scaling=scale-down&content-scaling=fixed",
     collaborators: [
       {
@@ -333,16 +335,6 @@ export const projects = [
     type: ["code"],
     date: "2020-03",
     url: "https://mellyeliu2020.netlify.app/",
-  },
-  {
-    title: "Tattoo Art",
-    description: "I wanted to make tattoo art but then I gave up.",
-    languages: "Procreate",
-    image: "tattoo.png",
-    type: ["design"],
-    date: "2020",
-    endDate: "2021",
-    url: "",
   },
   {
     title: "HTML Instruction",

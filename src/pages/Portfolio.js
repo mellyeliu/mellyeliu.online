@@ -88,9 +88,10 @@ const stopPulse = (event) => {
 
 const LINK_LABELS = { "digital-nostalgia": "Read here" };
 
-const LIGHT_CAROUSELS = new Set(["dreamland", "digital-nostalgia", "moments", "cyberhug-collective"]);
+const LIGHT_CAROUSELS = new Set(["childhood-convos", "dreamland", "digital-nostalgia", "moments", "cyberhug-collective"]);
 const COVER_IMAGE = "/boygame/05-zine.webp";
-const FILL_IMAGES = ["/boygame/02-handhelds.webp", "/boygame/06-poster-details.webp"];
+const FILL_IMAGES = ["/boygame/02-handhelds.webp"];
+const CONTAIN_IMAGES = ["/boygame/06-poster.webp", "/ao3-is-down/01-shutdown-tribute.png", "/ao3-is-down/02-fanfic-ships.png"];
 const MOMENTS_SCREENSHOTS = ["/moments/01-game.webp", "/moments/03-hot-carl.webp"];
 const BOIL_FRAMES = [2, 9, 17];
 const lineBoil = stylex.keyframes({
@@ -100,7 +101,7 @@ const lineBoil = stylex.keyframes({
   "100%": { filter: "url(#moments-boil-2)" },
 });
 const FULL_BLEED = new Set(["moments", "digital-nostalgia"]);
-const FIT_CAROUSELS = new Set(["dreamland", "digital-nostalgia", "love-love-love", "cyberhug-collective"]);
+const FIT_CAROUSELS = new Set(["digital-nostalgia", "love-love-love", "cyberhug-collective"]);
 const HOME_PREFIX = "C://Users/mellyeliu/";
 const CLOSET_URL = `${HOME_PREFIX}Closet`;
 
@@ -142,7 +143,7 @@ const getTabFromPath = (pathname, projectSlug) => {
 
 // Pinned projects first, then in-progress work, then newest first. Sort is
 // stable, so projects with the same dates keep their order in PortfolioData.
-const dateKey = (p) => `${p.pinned ? 1 : 0}:${p.endDate === "present" ? 1 : 0}:${p.date}`;
+const dateKey = (p) => `${p.pinned ? 1 : 0}:${p.endDate === "present" ? 1 : 0}:${p.sortDate ?? p.date}`;
 const byNewest = (a, b) => dateKey(b).localeCompare(dateKey(a));
 
 const getVisibleProjects = (category, favouritesOnly) => {
@@ -337,6 +338,9 @@ const styles = stylex.create({
     fontFamily: fonts.serif,
     fontStyle: "italic",
   },
+  momentsProjectImage: {
+    filter: "brightness(0.98) contrast(1.085)",
+  },
   projectImage: {
     display: "block",
     width: "100%",
@@ -524,10 +528,10 @@ const styles = stylex.create({
   writeupBox: {
     pointerEvents: "auto",
     position: "relative",
-    width: "min(310px, calc(100vw - 40px))",
+    width: "min(270px, calc(100vw - 40px))",
     maxHeight: "100%",
-    minWidth: 300,
-    minHeight: 160,
+    minWidth: 240,
+    minHeight: 130,
     maxWidth: "calc(100vw - 40px)",
     overflow: "hidden",
     paddingTop: 0,
@@ -576,7 +580,7 @@ const styles = stylex.create({
     backgroundImage: "linear-gradient(135deg, transparent 64%, #777 65%, #777 69%, transparent 70%, transparent 78%, #777 79%, #777 83%, transparent 84%)",
   },
   writeupBoxWide: {
-    width: "min(440px, calc(100vw - 40px))",
+    width: "min(360px, calc(100vw - 40px))",
     paddingTop: 0,
     paddingRight: 0,
     paddingBottom: 0,
@@ -584,8 +588,9 @@ const styles = stylex.create({
   },
   carousel: {
     position: "relative",
+    touchAction: "pan-y pinch-zoom",
     flexShrink: 0,
-    height: { default: "min(275px, 36vh)", "@media (max-width: 600px)": 150 },
+    height: { default: "min(225px, 30vh)", "@media (max-width: 600px)": 128 },
     backgroundImage: "none",
     backgroundColor: "#0b0b0b",
     borderBottomWidth: 0.5,
@@ -891,14 +896,22 @@ const styles = stylex.create({
   },
 });
 
-const CarouselMedia = ({ item, active, near, loadPreview, className }) => {
+const CarouselMedia = ({ item, active, playing, near, loadPreview, loop, onAdvance, className }) => {
   const video = useRef(null);
   useEffect(() => {
     const el = video.current;
     if (!el) return;
-    if (active) el.play().catch(() => {});
-    else el.pause();
-  }, [active]);
+    if (playing) {
+      if (el.ended) el.currentTime = 0;
+      el.play().catch(() => {});
+    } else {
+      el.pause();
+    }
+  }, [playing]);
+
+  useEffect(() => {
+    if (onAdvance && video.current?.ended) onAdvance();
+  }, [onAdvance]);
 
   if (item.type !== "video") {
     return (
@@ -920,13 +933,46 @@ const CarouselMedia = ({ item, active, near, loadPreview, className }) => {
       aria-label={item.alt}
       aria-hidden={!active}
       muted
-      loop
+      loop={loop}
+      onEnded={onAdvance}
       playsInline
       preload={active ? "auto" : near ? "metadata" : "none"}
       {...className}
     >
       <source src={item.src} type="video/mp4" />
     </video>
+  );
+};
+
+const MediaLightbox = ({ item, onClose }) => {
+  const dialog = useRef(null);
+  const src = item.largeSrc ?? item.src;
+
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      className="portfolio-lightbox"
+      aria-label={`Enlarged view of ${item.alt}`}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      {item.type === "video" ? (
+        <video src={src} poster={item.poster} aria-label={item.alt} controls autoPlay muted playsInline />
+      ) : (
+        <img src={src} alt={item.alt} />
+      )}
+    </dialog>
   );
 };
 
@@ -959,24 +1005,52 @@ const prefetchWriteup = (project, onIntent = false) => {
 
 const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockColumn, dockRow, onMaximize, onMinimize, onClose, onFocus }) => {
   const [slide, setSlide] = useState(0);
+  const [enlarged, setEnlarged] = useState(false);
+  const [carouselHovered, setCarouselHovered] = useState(false);
+  const swipeStart = useRef(null);
   const [offset, setOffset] = useState(start);
   const [dragging, setDragging] = useState(false);
   const [size, setSize] = useState(null);
   const drag = useRef(null);
   const parts = useMemo(() => splitWriteupImages(project.writeup), [project]);
 
-  const imagesOnly = Boolean(parts.images.length && !parts.body.trim());
+  const showCarouselDescription = maximized && Boolean(parts.body.trim());
   const isMoments = project.slug === "moments";
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const fitCarousel = !maximized && !size && FIT_CAROUSELS.has(project.slug);
   const slidePath = parts.images[slide]?.src ?? "";
+  const slideCount = parts.images.length;
+  const canAutoplay = slideCount > 1 && isTop && !minimized && !enlarged && !reduceMotion;
+  const canAdvance = canAutoplay && !carouselHovered;
+  const advanceSlide = useCallback(() => {
+    setSlide((current) => current === slide ? (current + 1) % slideCount : current);
+  }, [slide, slideCount]);
+
+  useEffect(() => {
+    if (!canAdvance || parts.images[slide]?.type === "video") return undefined;
+    const timer = window.setTimeout(advanceSlide, 5000);
+    return () => window.clearTimeout(timer);
+  }, [advanceSlide, canAdvance, parts, slide]);
+
+  const finishSwipe = (event) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || slideCount < 2 || event.touches.length) return;
+    const touch = [...event.changedTouches].find(({ identifier }) => identifier === start.identifier);
+    if (!touch) return;
+    const dx = touch.clientX - start.clientX;
+    const dy = touch.clientY - start.clientY;
+    if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+    setSlide((current) => (current + (dx < 0 ? 1 : -1) + slideCount) % slideCount);
+  };
+
   const lightCarousel = LIGHT_CAROUSELS.has(project.slug) &&
     !(maximized && isMoments) &&
     !(maximized && project.slug === "cyberhug-collective" && slidePath.endsWith("/02-between-friends.gif"));
 
 
   useEffect(() => {
-    if (!isTop) return undefined;
+    if (!isTop || enlarged) return undefined;
     const count = minimized ? 0 : parts.images.length;
     const onKey = (event) => {
       if (event.key === "Escape") onClose();
@@ -985,7 +1059,7 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isTop, minimized, parts, onClose]);
+  }, [isTop, minimized, enlarged, parts, onClose]);
 
   const dragHandlers = {
     onPointerDown: (event) => {
@@ -1045,7 +1119,7 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
           corner: (dx + dy * ratio) / (1 + ratio ** 2),
         }[resizeEdge];
         const projectedWidth = width + deltaWidth;
-        const minWidth = Math.max(300, (160 - headerHeight) / ratio);
+        const minWidth = Math.min(maxWidth, Math.max(240, (130 - headerHeight) / ratio));
         const nextWidth = Math.max(minWidth, Math.min(maxWidth, projectedWidth));
         const nextHeight = headerHeight + nextWidth * ratio;
         setSize({ width: nextWidth, height: nextHeight, carouselHeight: carouselHeight * nextWidth / width });
@@ -1117,7 +1191,6 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
           <button
             type="button"
             aria-label={minimized ? "Show window" : "Minimize window"}
-            title={minimized ? "Show window" : "Minimize window"}
             onClick={() => onMinimize(!minimized)}
             {...stylex.props(stylex.defaultMarker(), styles.writeupBarClose, styles.writeupBarMinimize)}
           >
@@ -1130,7 +1203,6 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
           <button
             type="button"
             aria-label={maximized ? "Restore window" : "Maximize window"}
-            title={maximized ? "Restore window" : "Maximize window"}
             onClick={onMaximize}
             {...stylex.props(stylex.defaultMarker(), styles.writeupBarClose, styles.writeupBarMaximize)}
           >
@@ -1174,7 +1246,23 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
             )}
             <div
               data-writeup-carousel
-              style={{ height: maximized ? undefined : size?.carouselHeight }}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") setCarouselHovered(true);
+              }}
+              onPointerLeave={() => setCarouselHovered(false)}
+              onTouchStart={(event) => {
+                swipeStart.current = event.touches.length === 1 && !event.target.closest("button:not(.portfolio-lightbox-open)")
+                  ? event.touches[0]
+                  : null;
+              }}
+              onTouchEnd={finishSwipe}
+              onTouchCancel={() => { swipeStart.current = null; }}
+              style={{
+                height: maximized ? undefined : size?.carouselHeight,
+                backgroundColor: project.slug === "ao3-is-down"
+                  ? (slidePath.endsWith("/02-fanfic-ships.png") ? "#5e0001" : "#5e0000")
+                  : undefined,
+              }}
               {...stylex.props(
                 styles.carousel,
                 lightCarousel && styles.carouselLight,
@@ -1182,7 +1270,7 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
                 isMoments && !maximized && !size && styles.momentsCarousel,
                 maximized && styles.carouselMaximized,
                 maximized && !lightCarousel && styles.carouselMaximizedDark,
-                imagesOnly && styles.carouselLast
+                !showCarouselDescription && styles.carouselLast
               )}
             >
               <div
@@ -1199,6 +1287,9 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
                       key={image.src}
                       item={image}
                       active={i === slide}
+                      playing={i === slide && isTop && !enlarged}
+                      loop={slideCount === 1}
+                      onAdvance={i === slide && canAdvance ? advanceSlide : undefined}
                       near={near}
                       loadPreview={fitCarousel || i === slide || near}
                       className={stylex.props(
@@ -1208,7 +1299,7 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
                         !maximized && lightCarousel && project.slug !== "cyberhug-collective" && !FULL_BLEED.has(project.slug) && styles.carouselImageLight,
                         fitCarousel && styles.carouselImageFit,
                         !maximized && project.slug === "dreamland" && styles.carouselImagePadY,
-                        !maximized && (isMoments || (!lightCarousel && !fitCarousel && project.slug !== "cyberhug-collective") || FILL_IMAGES.some((path) => image.src.endsWith(path))) && styles.carouselImageFill,
+                        !maximized && !CONTAIN_IMAGES.some((path) => image.src.endsWith(path)) && (isMoments || (!lightCarousel && !fitCarousel && project.slug !== "cyberhug-collective") || FILL_IMAGES.some((path) => image.src.endsWith(path))) && styles.carouselImageFill,
                         !maximized && isMomentsScreenshot && styles.momentsScreenshot,
                         isMomentsScreenshot && i === slide && !reduceMotion && styles.lineBoil,
                         !maximized && image.src.endsWith(COVER_IMAGE) && styles.carouselImageCover
@@ -1217,6 +1308,14 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
                   );
                 })}
               </div>
+              {maximized && (
+                <button
+                  type="button"
+                  className="portfolio-lightbox-open"
+                  aria-label="Enlarge media"
+                  onClick={() => setEnlarged(true)}
+                />
+              )}
               {parts.images.length > 1 && (
                 <>
                   {[
@@ -1249,6 +1348,9 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
                         type="button"
                         aria-label={`Image ${i + 1}`}
                         aria-current={i === slide}
+                        onPointerEnter={(event) => {
+                          if (event.pointerType === "mouse") setSlide(i);
+                        }}
                         onClick={() => setSlide(i)}
                         {...stylex.props(styles.carouselDot)}
                       >
@@ -1266,22 +1368,22 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
                 </>
               )}
             </div>
-            {!imagesOnly && (
-            <div data-writeup-text {...stylex.props(styles.writeupText, maximized && styles.writeupTextMaximized)}>
-              <Writeup text={parts.body} />
-              {project.url && (
-                <p {...stylex.props(styles.writeupVisit)}>
-                  <a
-                    className="special-links"
-                    href={project.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {LINK_LABELS[project.slug] || displayUrl(project.url)} ↗
-                  </a>
-                </p>
-              )}
-            </div>
+            {showCarouselDescription && (
+              <div data-writeup-text {...stylex.props(styles.writeupText, styles.writeupTextMaximized)}>
+                <Writeup text={parts.body} />
+                {project.url && (
+                  <p {...stylex.props(styles.writeupVisit)}>
+                    <a
+                      className="special-links"
+                      href={project.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {LINK_LABELS[project.slug] || displayUrl(project.url)} ↗
+                    </a>
+                  </p>
+                )}
+              </div>
             )}
           </>
         ) : (
@@ -1300,6 +1402,9 @@ const WriteupWindow = ({ project, start, z, isTop, maximized, minimized, dockCol
               </p>
             )}
           </div>
+        )}
+        {enlarged && maximized && !minimized && (
+          <MediaLightbox item={parts.images[slide]} onClose={() => setEnlarged(false)} />
         )}
         {!maximized && !minimized && (
           <>
@@ -1381,8 +1486,8 @@ const Portfolio = () => {
   };
 
   const maximizeWindow = (project) => {
-    openWriteupFor(project);
     if (activeProject?.slug === project.slug) {
+      openWriteupFor(project);
       exitFullscreen();
       return;
     }
@@ -1639,6 +1744,7 @@ const Portfolio = () => {
                 xmlns="http://www.w3.org/2000/svg"
                 role="button"
                 aria-label="Home"
+                data-tooltip="Back to desktop!"
                 onClick={() => setDesktopScreen(Screen.HOME)}
                 {...stylex.props(styles.refreshIcon)}
                 {...hoverCircle(3)}
@@ -1709,7 +1815,7 @@ const Portfolio = () => {
             {grid && !suggestOpen && (
               <button
                 type="button"
-                title={favouritesOnly ? "Show all projects" : "Show favourites"}
+                data-tooltip={favouritesOnly ? "Show all projects" : "Show favourites"}
                 aria-label="Show favourites only"
                 aria-pressed={favouritesOnly}
                 onClick={() =>
@@ -1746,7 +1852,7 @@ const Portfolio = () => {
     if (picked && !picked.isCollapsed && event.currentTarget.contains(picked.anchorNode)) return;
     const wantsSite = newTab || event.metaKey || event.ctrlKey || event.shiftKey;
     if (project.writeup && !wantsSite) {
-      openWriteupFor(project);
+      maximizeWindow(project);
     } else if (project.url) {
       window.open(project.url, "_blank", "noopener,noreferrer");
     }
@@ -1768,7 +1874,7 @@ const Portfolio = () => {
           decoding="async"
           onLoad={(event) => whenDecoded(event.currentTarget, () => markImageReady(imageUrl))}
           onError={() => markImageReady(imageUrl)}
-          {...stylex.props(styles.projectImage)}
+          {...stylex.props(styles.projectImage, project.slug === "moments" && styles.momentsProjectImage)}
         />
         <div style={{ height: 100, width: "100%" }}>
           <div
@@ -1780,7 +1886,7 @@ const Portfolio = () => {
               {project.writeup && (
                 <button
                   type="button"
-                  title="Read more"
+                  data-tooltip="Open popup"
                   aria-label={`Read about ${project.title}`}
                   onClick={(event) => {
                     event.preventDefault();

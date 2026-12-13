@@ -54,6 +54,7 @@ const Clock = () => {
     <div {...stylex.props(styles.container)}>
       <div
         {...stylex.props(styles.element, styles.clickable)}
+        data-tooltip={showCalendar ? "Close calendar" : "Open calendar"}
         onClick={() => setShowCalendar((prev) => !prev)}
       >
         &nbsp;&nbsp;{currentTime.toLocaleTimeString()}&nbsp;&nbsp;&nbsp;

@@ -513,6 +513,73 @@ a.collab:hover {
   letter-spacing: 1px;
 }
 
+.portfolio-lightbox-open {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.portfolio-lightbox-open:focus-visible {
+  outline-offset: -3px;
+}
+
+.portfolio-lightbox[open] {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 20px 16px;
+  box-sizing: border-box;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.portfolio-lightbox::backdrop {
+  background: rgb(0 0 0 / 94%);
+}
+
+.portfolio-lightbox img,
+.portfolio-lightbox video {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.site-pointer-tip {
+  position: fixed;
+  z-index: 1100000000;
+  pointer-events: none;
+  padding: 2px 7px;
+  border: 0.5px solid #111;
+  background: #fff;
+  color: #111;
+  font: italic 13px/17px "Cormorant Garamond", serif;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #portfolio [data-tooltip="Open popup"] svg {
+    transition: transform 150ms ease-out;
+  }
+
+  #portfolio [data-tooltip="Open popup"]:hover svg {
+    transform: translateY(-2px) rotate(-10deg);
+  }
+}
+
 /* react-web-tabs */
 
 .rwt__tablist {

@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useLayoutEffect } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import ReactGA from "react-ga";
 import { Route, Switch } from "react-router-dom";
 import "./App.css";
@@ -61,6 +62,31 @@ const AppContent = () => {
   const [isFoldersOff, setIsFoldersOff] = useState(false);
   const [windowHeight, setWindowHeight] = useState(getAppHeight);
 
+  const pointerTip = useRef(null);
+  const hidePointerTip = () => { pointerTip.current.hidden = true; };
+  const showPointerTip = (event) => {
+    const tip = pointerTip.current;
+    const label = event.pointerType === "mouse" && event.target.closest?.("[data-tooltip]")?.dataset.tooltip;
+    if (!label) {
+      hidePointerTip();
+      return;
+    }
+
+    if (tip.textContent !== label) tip.textContent = label;
+    tip.hidden = false;
+    const zoom = Number(getComputedStyle(document.body).zoom) || 1;
+    const { width, height } = tip.getBoundingClientRect();
+    const gap = 8;
+    const edge = 4;
+    const left = event.clientX - width - gap;
+    const right = document.documentElement.clientWidth - width - edge;
+    const x = left >= edge ? left : Math.min(event.clientX + gap, right);
+    const above = event.clientY - height - gap;
+    const y = above >= edge ? above : Math.min(event.clientY + gap, window.innerHeight - height - edge);
+    tip.style.left = `${Math.max(edge, x) / zoom}px`;
+    tip.style.top = `${Math.max(edge, y) / zoom}px`;
+  };
+
   const isHome = desktopScreen === Screen.HOME;
   const isHomeReady = useHomeBackgroundReady(isHome);
   const isPageReady = !isHome || isHomeReady;
@@ -100,6 +126,10 @@ const AppContent = () => {
   return (
     <div
       className="App"
+      onPointerMove={showPointerTip}
+      onPointerLeave={hidePointerTip}
+      onPointerDownCapture={hidePointerTip}
+      onScrollCapture={hidePointerTip}
       aria-busy={!isPageReady}
       style={{
         ...(IS_SAFARI
@@ -121,6 +151,10 @@ const AppContent = () => {
         </Route>
       </Switch>
       <StartBar />
+      {createPortal(
+        <div ref={pointerTip} className="site-pointer-tip" aria-hidden="true" hidden />,
+        document.body
+      )}
     </div>
   );
 };

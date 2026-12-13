@@ -94,6 +94,7 @@ const Quote = () => {
     setIsQuoteFading(true);
   };
   const quoteButtonProps = {
+    "data-tooltip": "Next quote",
     role: "button",
     tabIndex: 0,
     onKeyDown: (event) => {
@@ -206,6 +207,7 @@ const Quote = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Read quote source"
+              data-tooltip="Read quote source"
               onClick={(event) => event.stopPropagation()}
               {...stylex.props(styles.quoteSource)}
             >

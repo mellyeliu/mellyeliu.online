@@ -2,6 +2,7 @@ import React from "react";
 import PropTypes from "prop-types";
 import * as stylex from "@stylexjs/stylex";
 import { getProjectImageUrl } from "../../data/PortfolioData";
+import carouselLargeMedia from "../../data/carouselLargeMedia.json";
 import { fonts } from "../../styles/tokens.stylex";
 
 const styles = stylex.create({
@@ -86,11 +87,14 @@ const VIDEO_FILE = /\.(mp4|webm|mov)$/i;
 
 const toMedia = (alt, path) => {
   const src = imageSrc(path);
-  if (!VIDEO_FILE.test(path)) return { type: "image", alt, src };
+  const largePath = carouselLargeMedia[path];
+  const largeSrc = largePath ? imageSrc(largePath) : undefined;
+  if (!VIDEO_FILE.test(path)) return { type: "image", alt, src, largeSrc };
   return {
     type: "video",
     alt,
     src: src.replace(VIDEO_FILE, ".mp4"),
+    largeSrc,
     poster: src.replace(VIDEO_FILE, ".webp"),
   };
 };

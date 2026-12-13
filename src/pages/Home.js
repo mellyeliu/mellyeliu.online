@@ -329,6 +329,7 @@ const Home = ({ isFoldersOff, setIsFoldersOff }) => {
               <button
                 type="button"
                 aria-label="Switch folder page"
+                data-tooltip="Switch folder page"
                 onClick={() => setFolderPage((page) => (page + 1) % FOLDER_PAGES.length)}
                 {...stylex.props(styles.pagerLabel)}
               >
